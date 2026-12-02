@@ -1,0 +1,10 @@
+### 카테고리 생성
+POST http://localhost:8080/api/categories
+Content-Type: application/json
+
+{
+  "name": "영화"
+}
+
+### 카테고리 목록
+GET http://localhost:8080/api/categories

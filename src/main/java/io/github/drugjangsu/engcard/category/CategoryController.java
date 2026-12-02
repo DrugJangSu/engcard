@@ -1,0 +1,25 @@
+package io.github.drugjangsu.engcard.category;
+
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/categories")
+public class CategoryController {
+    private final CategoryService categoryService;
+
+    public CategoryController(CategoryService categoryService) {
+        this.categoryService = categoryService;
+    }
+
+    @GetMapping
+    public List<Category> findAll() {
+        return categoryService.findAll();
+    }
+
+    @PostMapping
+    public Category create(@RequestBody CategoryCreateRequest request) {
+        return categoryService.create(request.name());
+    }
+}
