@@ -22,4 +22,14 @@ public class CategoryController {
     public Category create(@RequestBody CategoryCreateRequest request) {
         return categoryService.create(request.name());
     }
+
+    @PutMapping("/{id}")
+    public Category update(@PathVariable Long id, @RequestBody CategoryUpdateRequest request) {
+        return categoryService.update(id, request.name());
+    }
+
+    @DeleteMapping("/{id}")
+    public void delete(@PathVariable Long id) {
+        categoryService.delete(id);
+    }
 }

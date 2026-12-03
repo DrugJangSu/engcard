@@ -1,11 +1,18 @@
 # DEVELOPMENT_LOG
-
+ 
 ## 2026-11-27 (M0) 프로젝트 세팅
-- 한 것: Spring Boot 4.2 프로젝트 생성, Docker Compose로 MySQL 8.4(3307) 구성, Spring-DB 연결 확인
-- 배운 것: (예: 컨테이너/볼륨 개념, 포트 매핑 3307:3306 방향, compose의 환경변수는 최초 생성 시에만 적용)
-- 막혔던 것 / 해결: (예: YAML 목록 문법 `- `, Database 탭 호스트 칸에 포트까지 넣어서 접속 실패 → 호스트/포트 분리)
-
-## 2026-11-29 (M1) Category CRUD - 진행 중
+- 한 것
+  - Spring Boot 4.2 프로젝트 생성
+  - Docker Compose로 MySQL 8.4(호스트 포트 3307) 구성
+  - Spring-DB 연결 확인
+- 배운 것
+  - 컨테이너와 볼륨 개념
+  - 포트 매핑 `3307:3306`의 방향
+  - compose의 환경변수는 최초 생성 시에만 적용됨
+- 막혔던 것 / 해결
+  - YAML 목록 문법(`- `)
+  - Database 탭 호스트 칸에 포트까지 넣어서 접속 실패 → 호스트와 포트를 분리해서 입력
+## 2026-11-29 (M1) Category CRUD - Entity·Repository·Service
 - 한 것
   - `category` 패키지 생성 (기능별 패키지 구조)
   - `Category` 엔티티: `id`(Long, PK, AUTO_INCREMENT), `name`(String, NOT NULL, 최대 25자)
@@ -42,3 +49,56 @@
   - 생성자 주입이 왜 동작하는지
   - `@Transactional`이 필요한 이유
 - 다음 할 일: Playground로 자바 기본 연습 → Controller(POST/GET) → 수정·삭제
+## 2026-11-30 ~ 12-02 (M1) Category CRUD - Controller(GET/POST)
+- 한 것
+  - 계획 변경: Playground 연습은 건너뛰고 Controller를 만들면서 익히기로 함
+  - `CategoryController`: `@RestController`, `@RequestMapping("/api/categories")`, `CategoryService` 생성자 주입
+  - 목록 조회 `GET /api/categories` → `findAll()`
+  - 생성 `POST /api/categories` → `create()`, 요청은 `CategoryCreateRequest`(record)로 받음
+  - `category.http` 작성 (IntelliJ HTTP Client로 요청 테스트), 여기까지 커밋
+  - 수정 기능 시작: `Category.changeName()`, `CategoryService.update(id, name)`
+- 확인한 것
+  - 브라우저에서 `GET /api/categories` → `[]` (Firefox JSON 보기에서는 빈 화면, 원시 데이터 탭에서 확인)
+  - `POST` → 200, `{"name": "영화", "id": 1}` / 이어서 `GET` → 목록에 1번 포함
+- 배운 것
+  - 요청 흐름: Controller → Service → Repository → DB. Controller는 Service에게만 일을 시킴
+  - `@RestController`: 반환값을 JSON으로 응답 / `@RequestMapping`: 클래스가 담당하는 기본 주소
+  - `@GetMapping`, `@PostMapping`: 요청 방식별로 메서드를 연결
+  - `@RequestBody`: 요청 JSON을 객체(record)로 받음. `request.name()`으로 값을 꺼냄
+  - `record`: 데이터만 담는 간단한 클래스. 괄호 안 항목마다 꺼내는 메서드(`name()`)가 자동으로 생김
+  - 메서드 선언 읽는 법: `public Category create(String name)` → 앞의 `Category`는 돌려주는 것, 괄호 안은 넣어줘야 하는 것
+  - Controller의 생성자 주입은 Service가 Repository를 받는 것과 같은 모양 (필드 + 생성자 + `this.x = x`)
+  - `@Transactional` 안에서 엔티티 값을 바꾸면 `save` 없이도 DB에 반영됨
+  - 405 Method Not Allowed: 주소는 맞지만 그 요청 방식을 받는 메서드가 없다는 뜻
+- 막혔던 것 / 해결
+  - Controller에서 `categoryRepository.findAll()` 호출 → Controller가 가진 필드는 `categoryService`뿐. `categoryService.findAll()`로 수정
+  - POST 메서드 반환 타입을 `List<Category>`로 작성 → 하나를 만들어 돌려주므로 `Category`
+  - `return create();` → 앞에 대상이 없으면 자기 자신의 메서드를 부름. `categoryService.create(request.name())`으로 수정
+  - POST 요청에 405 → 코드 수정 후 앱을 재실행하지 않아서 발생. 재실행으로 해결
+  - `category = Category.changeName(name);` → 대문자 `Category`는 클래스, 소문자 `category`가 찾아온 객체. `changeName`은 `void`라 대입도 불필요. `category.changeName(name);`으로 수정
+## 2026-12-03 (M1) Category CRUD - 수정·삭제, 완료
+- 한 것
+  - 수정 `PUT /api/categories/{id}` → `update()`, 요청은 `CategoryUpdateRequest`(record)
+  - 삭제 `DELETE /api/categories/{id}` → `delete()` (Service에서 `findById`로 찾은 뒤 `categoryRepository.delete`)
+  - 안내용 주석 정리, M1 마무리 커밋
+- 확인한 것
+  - `PUT /api/categories/1` → 200, 이름이 "영화 리뷰"로 변경
+  - `DELETE /api/categories/1` → 200(본문 없음), 이어서 `GET` → `[]`
+- 배운 것
+  - 대상을 지정하는 요청(수정·삭제)은 주소에 `/{id}`를 붙이고 `@PathVariable`로 받음. 목록·생성은 대상이 없어서 기본 주소 그대로
+  - 메서드 괄호 안은 `타입 이름` 순서. 받은 것은 메서드 안에서 그 이름으로 사용
+  - `request`는 요청 전체, `request.name()`은 그 안의 이름(String). 받는 쪽이 원하는 타입에 맞춰 넘겨야 함
+  - `void`는 돌려주는 것이 없다는 약속이라 `return 값`을 쓰지 않음. 수정은 바뀐 결과를 돌려주고, 삭제는 돌려줄 것이 없음
+  - `findById(id).orElseThrow(...)`: 없는 번호면 예외 발생
+- 막혔던 것 / 해결
+  - `@PutMapping`에 `("/{id}")` 누락 → 추가
+  - `categoryService.update(id, request)` → `request.name()`으로 이름을 꺼내서 전달
+  - `void` 메서드에 `return categoryService.delete(id);` → `return` 삭제
+- 아직 헷갈리는 것
+  - `request`, `id` 같은 이름이 어디서 오는지
+  - 메서드를 부를 때 괄호 안에 무엇을 넣어야 하는지
+- 개선할 점 (M4에서)
+  - 없는 id를 수정·삭제하면 500 → 404로 응답하도록 변경
+  - 생성은 201, 삭제는 204로 응답
+- 다음 할 일: M2 Card CRUD
+ 
