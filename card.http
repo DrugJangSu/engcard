@@ -1,0 +1,14 @@
+### 카드 생성
+POST http://localhost:8080/api/cards
+Content-Type: application/json
+
+{
+  "categoryId": 2,
+  "expression": "I'm into sci-fi movies.",
+  "meaning": "나는 SF 영화에 푹 빠져 있다.",
+  "example": "I'm really into sci-fi movies these days.",
+  "memo": "취미 질문에 쓰기 좋음"
+}
+
+### 카드 목록
+GET http://localhost:8080/api/cards
