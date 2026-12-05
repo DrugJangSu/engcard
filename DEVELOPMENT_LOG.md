@@ -132,3 +132,29 @@
   - `CardController`에 `package` 줄이 없어 빨간 줄 → 첫 줄에 `package` 추가, 불필요한 import 삭제
   - `POST /api/cards`에 500 → 없는 `categoryId`를 보내서 발생(1번 카테고리는 M1에서 삭제함). 카테고리를 먼저 만들고 그 id로 요청해 해결
 - 다음 할 일: 카드 한 장 조회(`GET /api/cards/{id}`) → 수정 → 삭제
+
+## 2026-12-05 (M2) Card CRUD - 한 장 조회·수정·삭제, 완료
+- 한 것
+  - 한 장 조회 `GET /api/cards/{id}` → `findById()`
+  - 수정 `PUT /api/cards/{id}` → `Card.update()`, `CardService.update()`, 요청은 `CardUpdateRequest`(record)
+  - 삭제 `DELETE /api/cards/{id}` → `delete()`
+  - M2 마무리 커밋
+- 확인한 것
+  - `GET /api/cards/1` → 200, 카드 한 장
+  - `PUT /api/cards/1` → 200, 내용 변경. `id`와 `createdAt`은 그대로
+  - `DELETE /api/cards/1` → 200(본문 없음), 이어서 `GET /api/cards` → `[]`
+- 배운 것
+  - `@GetMapping`이 두 개여도 주소가 다르면 겹치지 않음. `/api/cards`는 목록, `/api/cards/{id}`는 한 장
+  - `new Card(...)`는 새로 만드는 것, `card.update(...)`는 찾아온 것을 바꾸는 것. 수정에서는 `new`를 쓰지 않음
+  - 앞에 타입이 붙은 `Card card = ...`는 이름을 새로 만드는 선언. 한 메서드 안에서 같은 이름을 두 번 만들 수 없음
+  - 메서드를 부를 때 괄호 안은 받는 쪽 선언(`update(Long id, Long categoryId, ...)`)을 보고 같은 순서로 맞춤. 재료는 이 메서드가 받은 `id`와 `request`
+  - 수정할 때 `createdAt`(만든 시각)은 바꾸지 않음
+  - 새 파일에 코드를 붙여넣을 때 첫 줄 `package`는 남겨야 함
+- 막혔던 것 / 해결
+  - `CardService.update`에서 바꾸는 줄을 `Card card = new Card(...)`로 작성 → `card.update(...)`로 수정
+  - Controller에서 `cardService.update(Card)` → 클래스 이름은 값이 아님. `id`와 `request`에서 꺼낸 값 여섯 개로 수정
+  - `CardUpdateRequest`에 `package` 줄이 없어 Controller에 빨간 단어 → `package` 줄 추가
+- 개선할 점 (M4에서)
+  - 없는 id를 조회·수정·삭제하면 500 → 404로 응답하도록 변경
+  - 카드가 남아 있는 카테고리를 삭제하면 외래키 때문에 오류 발생 → 처리 방법 정하기
+- 다음 할 일: M3 카드 목록 페이징 + 카테고리별 필터

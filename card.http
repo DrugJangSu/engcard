@@ -12,3 +12,21 @@ Content-Type: application/json
 
 ### 카드 목록
 GET http://localhost:8080/api/cards
+
+### 카드 한 장 조회
+GET http://localhost:8080/api/cards/1
+
+### 카드 수정
+PUT http://localhost:8080/api/cards/1
+Content-Type: application/json
+
+{
+  "categoryId": 2,
+  "expression": "I'm really into sci-fi movies.",
+  "meaning": "나는 SF 영화에 정말 푹 빠져 있다.",
+  "example": "I've been really into sci-fi movies lately.",
+  "memo": "취미 질문, 최근 관심사 질문에 사용"
+}
+
+### 카드 삭제
+DELETE http://localhost:8080/api/cards/1

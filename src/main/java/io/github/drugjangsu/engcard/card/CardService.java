@@ -30,4 +30,26 @@ public class CardService {
         return cardRepository.save(card);
     }
 
+    @Transactional(readOnly = true)
+    public Card findById(Long id) {
+        return cardRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("카드를 찾을 수 없습니다. id=" + id));
+    }
+
+    @Transactional
+    public Card update(Long id, Long categoryId, String expression, String meaning, String example, String memo) {
+        Card card = cardRepository.findById(id)
+                .orElseThrow(()-> new IllegalArgumentException("카드를 찾을 수 없습니다. id=" + id));
+        Category category = categoryRepository.findById(categoryId)
+                .orElseThrow(()-> new IllegalArgumentException("카테고리를 찾을 수 없습니다. id=" + categoryId));
+        card.update(category, expression, meaning, example, memo);
+        return card;
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        Card card = cardRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("카드를 찾을 수 없습니다. id=" + id));
+        cardRepository.delete(card);
+    }
 }

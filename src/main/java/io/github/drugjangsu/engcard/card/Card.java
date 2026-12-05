@@ -69,4 +69,12 @@ public class Card {
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
+
+    public void update(Category category, String expression, String meaning, String example, String memo) {
+        this.category = category;
+        this.expression = expression;
+        this.meaning = meaning;
+        this.example = example;
+        this.memo = memo;
+    }
 }

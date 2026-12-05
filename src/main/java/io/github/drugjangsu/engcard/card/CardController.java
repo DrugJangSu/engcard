@@ -24,4 +24,19 @@ public class CardController {
         return cardService.create(request.categoryId(), request.expression(), request.meaning(), request.example(), request.memo());
     }
 
+    @GetMapping("/{id}")
+    public Card findById(@PathVariable Long id) {
+        return cardService.findById(id);
+    }
+
+    @PutMapping("/{id}")
+    public Card update(@PathVariable Long id, @RequestBody CardUpdateRequest request) {
+        return cardService.update(id, request.categoryId(), request.expression(), request.meaning(), request.example(), request.memo());
+    }
+
+    @DeleteMapping("/{id}")
+    public void delete(@PathVariable Long id) {
+        cardService.delete(id);
+    }
+
 }
