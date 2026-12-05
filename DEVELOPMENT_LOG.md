@@ -101,4 +101,34 @@
   - 없는 id를 수정·삭제하면 500 → 404로 응답하도록 변경
   - 생성은 201, 삭제는 204로 응답
 - 다음 할 일: M2 Card CRUD
- 
+
+## 2026-12-03 ~ 12-05 (M2) Card CRUD - Entity부터 Controller(GET/POST)까지
+- 한 것
+  - `card` 패키지 생성
+  - `Card` 엔티티: `id`, `category`(`@ManyToOne`, `category_id`), `expression`(NOT NULL, 200자), `meaning`(NOT NULL, 500자), `example`(500자), `memo`(500자), `createdAt`(NOT NULL)
+  - 설계 결정: `member_id`는 M7, 복습 상태 필드는 M8에서 추가. `memo`는 ERD 표에 없지만 기능 범위에 있어서 포함
+  - `CardRepository`: `JpaRepository<Card, Long>` 상속
+  - `CardService`: `findAll()`, `create(categoryId, expression, meaning, example, memo)`. `CategoryRepository`도 주입받아 카테고리를 찾은 뒤 카드를 생성
+  - `CardController`: 목록 조회 `GET /api/cards`, 생성 `POST /api/cards`(요청은 `CardCreateRequest` record)
+  - `card.http` 작성, 여기까지 커밋
+- 확인한 것
+  - 앱 실행 시 `create table card (...)`와 `foreign key (category_id) references category (id)` 로그 확인
+  - `Found 2 JPA repository interfaces` 로그 확인
+  - `GET /api/cards` → `[]`
+  - `POST /api/categories` → `{"name": "영화", "id": 2}` → `POST /api/cards`(categoryId 2) → 200, 응답에 `category`(이름 포함)·`createdAt`·`id: 1` 포함 → `GET /api/cards` 목록에 1번 포함
+- 배운 것
+  - `@ManyToOne` + `@JoinColumn(name = "category_id")`: 카드 여러 장이 카테고리 하나에 속함. card 테이블에 `category_id` 칸이 생기고 외래키로 연결됨
+  - `@Column`에서 `nullable = false`를 빼면 비워둘 수 있는 선택 항목이 됨
+  - 필드 이름 `createdAt`은 DB에서 `created_at` 칸이 됨. 값은 생성자의 `LocalDateTime.now()`가 넣음
+  - getter는 ⌘N → Getter로 자동 생성
+  - 생성자는 만드는 코드가 아니라 건네받는 입구. 스프링이 `CategoryRepository`를 하나만 만들어 두고 필요한 클래스마다 같은 것을 건네줌. `CategoryService`와 `CardService`가 둘 다 받아도 중복이 아님
+  - 클래스는 자기 안에 선언된 이름만 쓸 수 있어서, 필요한 것은 자기 필드와 생성자로 따로 받아야 함
+  - 파일 첫 줄의 `package`는 그 파일의 소속. 같은 패키지의 클래스는 import 없이 쓰고, 다른 패키지(`category`)의 클래스는 import가 필요
+  - 요청에는 카테고리 번호(`categoryId`)만 받고, Service에서 번호로 `Category`를 찾아 카드에 연결
+  - 500 Internal Server Error: 서버 안에서 처리 중 오류가 났다는 뜻. 실제 원인은 IntelliJ 콘솔에 찍힘
+- 막혔던 것 / 해결
+  - `CardService` 생성자 괄호 안에 `CategoryRepository categoryRepository` 누락 → 매개변수 추가
+  - `create` 메서드에 `return` 누락 → `return cardRepository.save(card);` 추가
+  - `CardController`에 `package` 줄이 없어 빨간 줄 → 첫 줄에 `package` 추가, 불필요한 import 삭제
+  - `POST /api/cards`에 500 → 없는 `categoryId`를 보내서 발생(1번 카테고리는 M1에서 삭제함). 카테고리를 먼저 만들고 그 id로 요청해 해결
+- 다음 할 일: 카드 한 장 조회(`GET /api/cards/{id}`) → 수정 → 삭제
