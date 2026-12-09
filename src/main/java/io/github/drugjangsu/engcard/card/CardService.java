@@ -2,10 +2,11 @@ package io.github.drugjangsu.engcard.card;
 
 import io.github.drugjangsu.engcard.category.Category;
 import io.github.drugjangsu.engcard.category.CategoryRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 
 @Service
 public class CardService {
@@ -18,8 +19,8 @@ public class CardService {
     }
 
     @Transactional(readOnly = true)
-    public List<Card> findAll() {
-        return cardRepository.findAll();
+    public Page<Card> findAll(Pageable pageable) {
+        return cardRepository.findAll(pageable);
     }
 
     @Transactional

@@ -30,3 +30,6 @@ Content-Type: application/json
 
 ### 카드 삭제
 DELETE http://localhost:8080/api/cards/1
+
+### 카드 목록 (페이징)
+GET http://localhost:8080/api/cards?page=0&size=2

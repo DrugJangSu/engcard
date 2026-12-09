@@ -1,5 +1,7 @@
 package io.github.drugjangsu.engcard.card;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -15,8 +17,8 @@ public class CardController {
     }
 
     @GetMapping
-    public List<Card> findAll() {
-        return cardService.findAll();
+    public Page<Card> findAll(Pageable pageable) {
+        return cardService.findAll(pageable);
     }
 
     @PostMapping
