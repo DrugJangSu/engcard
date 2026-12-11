@@ -1,10 +1,12 @@
 spring:
   application:
     name: engcard
+  config:
+    import: optional:file:.env[.properties]
   datasource:
     url: jdbc:mysql://localhost:3307/engcard
     username: engcard
-    password: engcard1234
+    password: ${MYSQL_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: update
