@@ -33,3 +33,6 @@ DELETE http://localhost:8080/api/cards/1
 
 ### 카드 목록 (페이징)
 GET http://localhost:8080/api/cards?page=0&size=2
+
+### 카드 목록 (카테고리 필터)
+GET http://localhost:8080/api/cards?categoryId=2

@@ -17,8 +17,8 @@ public class CardController {
     }
 
     @GetMapping
-    public Page<Card> findAll(Pageable pageable) {
-        return cardService.findAll(pageable);
+    public Page<Card> findAll(@RequestParam(required = false) Long categoryId, Pageable pageable) {
+        return cardService.findAll(categoryId, pageable);
     }
 
     @PostMapping

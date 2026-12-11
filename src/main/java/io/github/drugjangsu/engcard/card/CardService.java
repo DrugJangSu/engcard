@@ -19,8 +19,11 @@ public class CardService {
     }
 
     @Transactional(readOnly = true)
-    public Page<Card> findAll(Pageable pageable) {
-        return cardRepository.findAll(pageable);
+    public Page<Card> findAll(Long categoryId, Pageable pageable) {
+        if (categoryId == null) {
+            return cardRepository.findAll(pageable);
+        }
+        return cardRepository.findByCategoryId(categoryId, pageable);
     }
 
     @Transactional
