@@ -158,3 +158,42 @@
   - 없는 id를 조회·수정·삭제하면 500 → 404로 응답하도록 변경
   - 카드가 남아 있는 카테고리를 삭제하면 외래키 때문에 오류 발생 → 처리 방법 정하기
 - 다음 할 일: M3 카드 목록 페이징 + 카테고리별 필터
+
+## 2026-12-09 ~ 12-11 (M3) Card 목록 조회 - 페이징·카테고리별 필터, 완료
+- 한 것
+  - 목록 조회에 페이징 적용: `GET /api/cards?page=0&size=2`. Controller와 Service의 `findAll`이 `Pageable`을 받아 `Page<Card>`를 반환
+  - 페이징 응답 형식 변경: `spring.data.web.pageable.serialization-mode: via-dto` 설정 (경위는 `TROUBLESHOOTING.md` 1번)
+  - 카테고리별 필터: `GET /api/cards?categoryId=2`. `CardRepository`에 `findByCategoryId(categoryId, pageable)` 추가, Service는 `categoryId`가 없으면 전체를, 있으면 해당 카테고리만 조회, Controller는 `@RequestParam(required = false)`로 받음
+  - 설정 보안 정리: DB 비밀번호를 `.env`로 분리. `.gitignore`에 `.env` 추가, `compose.yaml`과 `application.yaml`은 `${MYSQL_PASSWORD}`를 참조하도록 변경, 비밀번호 교체 후 DB 재생성, `.env.example` 추가
+  - `TROUBLESHOOTING.md` 작성 시작
+- 확인한 것
+  - `GET /api/cards?page=0&size=2` → `content`에 2장, `totalElements: 5`, `totalPages: 3`
+  - `via-dto` 적용 후 `PageImpl` 경고가 사라지고 응답이 `content` + `page` 구조로 바뀜
+  - `GET /api/cards?categoryId=2` → 여행 카드 2장(id 4, 5), `totalElements: 2`
+  - 로그의 SQL에 `limit ?, ?`와 `count` 쿼리가 찍힘. 페이징이 DB에서 처리됨
+  - `.env` 분리 후 앱이 새 비밀번호로 DB에 접속, 공개 저장소의 현재 파일에 비밀번호가 남지 않음
+- 배운 것
+  - `Pageable`은 주소의 `page`·`size`를 스프링이 담아주는 요청 정보, `Page<Card>`는 목록에 전체 개수와 페이지 수가 함께 담긴 결과
+  - `JpaRepository`에 `findAll(pageable)`이 이미 있어서 Repository를 고치지 않아도 페이징이 됨
+  - `page`는 0부터 시작하고, `size`를 주지 않으면 기본값 20
+  - 파생 쿼리 `findByCategoryId`: 메서드 이름만으로 "category의 id가 같은 카드"라는 조건이 만들어짐
+  - `@RequestParam`은 물음표 뒤의 값(`?categoryId=2`), `@PathVariable`은 경로 안의 값(`/api/cards/1`). `required = false`면 생략할 수 있고 그때 값은 null
+  - `if (categoryId == null)`로 조건이 없을 때와 있을 때를 나눔
+  - DTO는 데이터를 주고받는 전용 객체. `via-dto`는 `Page`를 응답 전용 객체로 옮겨 담아 내보낸다는 뜻
+  - Docker Compose는 `.env`를 자동으로 읽지만 Spring은 읽지 않음. `spring.config.import: optional:file:.env[.properties]`가 필요
+  - 컨테이너는 일회용이고 데이터는 볼륨에 있음. MySQL 비밀번호는 볼륨을 처음 만들 때만 설정되므로, 바꾸려면 `docker compose down -v` 후 다시 만들어야 함
+  - 앱을 재실행해도 DB 데이터는 유지됨
+  - 컴파일 오류의 `required` / `found`는 받는 쪽이 요구하는 것과 실제로 넘긴 것의 차이
+  - ⌘P로 메서드가 받는 매개변수를 확인할 수 있음
+- 막혔던 것 / 해결
+  - `Pageable`에 빨간 줄 → import 누락. `org.springframework.data.domain.Pageable`을 import (`java.awt.print` 것과 혼동 주의)
+  - Service만 바꾸고 Controller를 바꾸지 않아 컴파일 오류 → Controller의 `findAll`도 `Pageable`을 받아 넘기도록 수정
+  - `cardService.findAll([pageable])` → 대괄호 제거
+  - Service의 두 `return`을 똑같이 써서 필터가 동작하지 않음 → 아래쪽을 `findByCategoryId(categoryId, pageable)`로 수정
+  - Controller에서 `categoryId`를 받고도 Service에 넘기지 않음 → `findAll(categoryId, pageable)`로 수정
+  - `application.yaml`의 `password`만 `${MYSQL_PASSWORD}`로 바꾸면 될 것으로 생각 → Spring은 `.env`를 자동으로 읽지 않아 `config.import` 추가
+  - `docker compose` 실행 시 `failed to connect to the docker API` → Docker Desktop이 꺼져 있었음. 실행 후 해결
+- 개선할 점
+  - 목록 조회 시 카테고리를 따로 조회하는 쿼리가 추가로 나감 → 카테고리 수만큼 늘어나는지 확인 후 개선
+  - 응답으로 `Card` 엔티티를 그대로 반환 중 → M4에서 응답 DTO 분리 검토
+- 다음 할 일: 목록 조회 쿼리 수 확인 → M4 입력 검증 + 예외 처리
