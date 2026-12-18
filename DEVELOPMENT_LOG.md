@@ -197,3 +197,86 @@
   - 목록 조회 시 카테고리를 따로 조회하는 쿼리가 추가로 나감 → 카테고리 수만큼 늘어나는지 확인 후 개선
   - 응답으로 `Card` 엔티티를 그대로 반환 중 → M4에서 응답 DTO 분리 검토
 - 다음 할 일: 목록 조회 쿼리 수 확인 → M4 입력 검증 + 예외 처리
+
+## 2. 카드 목록 조회에서 N+1 쿼리 발생
+
+- 날짜: 2026-12-09 발견, 2026-12-18 확인 및 해결
+- 환경: Spring Boot 4.2.0, Spring Data JPA 4.2.0, Hibernate 7.4
+
+### 상황
+
+카드 목록 조회 API의 응답은 정상이었지만, 실행 로그의 SQL(`show-sql`)을 보니 카드를 가져오는 쿼리 뒤에 카테고리를 조회하는 쿼리가 따로 나가고 있었다. 페이징을 적용하던 날 처음 봤는데, 당시에는 카테고리가 1개뿐이라 1번만 나가서 문제인지 판단할 수 없었다. 카테고리를 2개로 늘린 뒤 다시 확인했다.
+
+```
+select ... from card c1_0 limit ?, ?
+select c1_0.id, c1_0.name from category c1_0 where c1_0.id=?
+select c1_0.id, c1_0.name from category c1_0 where c1_0.id=?
+```
+
+### 원인 확인
+
+테스트 데이터(카테고리 2개, 카드 5장: 영화 3장, 여행 2장)로 요청별 쿼리 수를 셌다.
+
+| 요청 | 결과에 포함된 카테고리 | 카테고리 조회 쿼리 |
+|---|---|---|
+| `GET /api/cards?page=0&size=2` | 영화 | 1번 |
+| `GET /api/cards?categoryId=2` | 여행 | 1번 |
+| `GET /api/cards` | 영화, 여행 | 2번 |
+
+카테고리 조회 쿼리 수가 결과에 포함된 카테고리 종류 수와 같았다. 카드 목록 쿼리 1번에 카테고리 쿼리 N번이 따라붙는 N+1 문제다.
+
+`Card.category`는 `@ManyToOne`이고 기본 로딩 방식은 즉시 로딩(EAGER)이다. 목록 쿼리는 카드만 가져오고, 그 뒤 각 카드의 카테고리를 채우기 위해 카테고리마다 별도 쿼리가 실행된다. 한 페이지에 카테고리가 20종류 섞여 있으면 요청 한 번에 쿼리가 21번 나간다.
+
+### 검토한 방법
+
+| 방법 | 내용 | 판단 |
+|---|---|---|
+| A. `@EntityGraph` | Repository 메서드에 어노테이션으로 "category를 함께 조회"하도록 지정 | 선택 |
+| B. fetch join | `@Query`로 JPQL을 직접 쓰고 `join fetch` 사용 | 쿼리를 직접 작성하고 관리해야 함 |
+
+둘 다 연관된 엔티티를 한 쿼리로 함께 가져오는 같은 해결책이다. A를 선택한 이유는 쿼리를 직접 쓰지 않아도 되고, 기존 파생 쿼리 메서드(`findByCategoryId`)를 그대로 유지할 수 있기 때문이다.
+
+### 해결
+
+`CardRepository`의 목록 조회 메서드 두 개에 `@EntityGraph`를 적용했다.
+
+```java
+public interface CardRepository extends JpaRepository<Card, Long> {
+
+    @Override
+    @EntityGraph(attributePaths = "category")
+    Page<Card> findAll(Pageable pageable);
+
+    @EntityGraph(attributePaths = "category")
+    Page<Card> findByCategoryId(Long categoryId, Pageable pageable);
+}
+```
+
+`findAll(Pageable)`은 `JpaRepository`가 제공하는 메서드라서, 어노테이션을 붙이기 위해 인터페이스에 다시 선언했다.
+
+### 결과
+
+같은 요청 세 개로 전후 쿼리 수를 비교했다.
+
+| 요청 | 변경 전 | 변경 후 |
+|---|---|---|
+| `GET /api/cards` | 3개 (카드 1 + 카테고리 2) | 1개 |
+| `GET /api/cards?page=0&size=2` | 3개 (카드 1 + 카테고리 1 + count 1) | 2개 (카드 1 + count 1) |
+| `GET /api/cards?categoryId=2` | 2개 (카드 1 + 카테고리 1) | 1개 |
+
+변경 후에는 카드 쿼리 안에서 카테고리를 함께 가져온다.
+
+```
+select c1_0.id, c1_0.category_id, c2_0.id, c2_0.name, ...
+from card c1_0
+join category c2_0 on c2_0.id=c1_0.category_id
+limit ?, ?
+```
+
+카테고리 종류가 늘어도 쿼리 수는 늘지 않는다. count 쿼리는 전체 개수(`totalElements`)를 구하는 것으로, 페이징에 필요한 쿼리다.
+
+### 배운 점
+
+- 응답이 정상이어도 실행된 SQL을 봐야 알 수 있는 문제가 있다. 목록 조회를 만들면 요청 한 번에 쿼리가 몇 번 나가는지 로그로 확인한다.
+- 데이터가 적을 때는 드러나지 않는다. 카테고리가 1개일 때는 추가 쿼리가 1번뿐이라 문제로 보이지 않았고, 2개로 늘려서야 확인할 수 있었다.
+- N+1의 해결 방향은 연관된 것을 한 쿼리로 함께 가져오는 것이다. `@EntityGraph`와 fetch join은 그 방법의 두 가지 형태다.
