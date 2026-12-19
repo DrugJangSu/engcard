@@ -249,3 +249,76 @@ public class GlobalExceptionHandler {
 - 상태 코드는 "누구의 잘못인가"를 알려준다. 4xx는 요청한 쪽, 5xx는 서버 쪽이다.
 - 범용 예외 대신 의미가 분명한 전용 예외를 쓰면, 그 상황만 골라서 처리할 수 있다.
 - 예외 처리를 한 곳에 모으면 새 API를 추가해도 같은 응답 형식이 유지된다.
+
+
+## 4. 카드가 있는 카테고리를 삭제하면 500 응답이 나가는 문제
+
+- 날짜: 2026-12-19 (M4 응답 코드 정리 중 발견)
+
+### 문제 / 상황
+
+삭제 응답을 204로 바꾸고 확인하던 중, 카드가 속해 있는 카테고리를 삭제하자 `500 Internal Server Error`가 응답됐다. 카드가 없는 카테고리는 정상적으로 204가 나왔다.
+
+```
+DELETE /api/categories/1
+
+HTTP/1.1 500
+{
+  "status": 500,
+  "error": "Internal Server Error",
+  "path": "/api/categories/1"
+}
+```
+
+### 원인
+
+서버 로그에 DB가 삭제를 거부한 기록이 있었다.
+
+```
+Cannot delete or update a parent row: a foreign key constraint fails
+(`engcard`.`card`, ... FOREIGN KEY (`category_id`) REFERENCES `category` (`id`))
+
+DataIntegrityViolationException: could not execute statement ... [delete from category where id=?]
+```
+
+`card.category_id`가 이 카테고리를 참조하고 있어서 외래 키 제약 조건에 걸렸다. DB의 거부가 `DataIntegrityViolationException`으로 올라왔는데, 이를 처리하는 곳이 없어 500이 응답됐다.
+
+데이터는 DB가 지켜 줬지만, 요청한 쪽은 이유를 알 수 없었고 서버 고장으로 보였다.
+
+### 검토한 방법
+
+| 방법 | 판단 |
+|---|---|
+| 카테고리를 지울 때 카드도 함께 삭제 (cascade) | 요청 한 번에 카드가 전부 사라진다. 되돌릴 수 없어 위험하다. |
+| `DataIntegrityViolationException`을 전역에서 처리 | 길이 초과 등 다른 DB 제약 위반에도 발생하는 예외라, 원인을 구분해 안내할 수 없다. |
+| 삭제 전에 카드 존재 여부를 확인하고 거절 | 이유를 정확히 알릴 수 있고, DB 오류까지 가지 않는다. **채택** |
+
+상태 코드는 409 Conflict로 정했다. 요청 형식은 올바르지만 현재 데이터 상태와 충돌해서 처리할 수 없는 경우이고, 카드를 옮기거나 지운 뒤에는 같은 요청이 성공하기 때문이다.
+
+### 해결
+
+1. `ConflictException`을 만들고 `GlobalExceptionHandler`에서 409로 응답하게 했다.
+2. `CardRepository`에 `existsByCategoryId`를 추가했다.
+3. `CategoryService.delete`에서 삭제 전에 확인하도록 했다.
+
+```java
+if (cardRepository.existsByCategoryId(id)) {
+    throw new ConflictException("카드가 있는 카테고리는 삭제할 수 없습니다. id=" + id);
+}
+categoryRepository.delete(category);
+```
+
+### 결과
+
+| 요청 | 변경 전 | 변경 후 |
+|---|---|---|
+| 카드가 있는 카테고리 삭제 | 500, 이유 없음 | 409, "카드가 있는 카테고리는 삭제할 수 없습니다. id=1" |
+| 카드가 없는 카테고리 삭제 | 204 | 204 (변화 없음) |
+
+변경 후에는 `delete` 쿼리가 실행되지 않는다. DB 오류가 나기 전에 애플리케이션에서 먼저 판단한다.
+
+### 배운 점
+
+- 성공하는 경우만 확인하면 놓친다. 응답 코드를 바꾼 뒤 데이터가 있는 대상으로도 시도해서 발견했다.
+- 400은 요청 내용이 잘못된 경우, 409는 요청은 올바르지만 현재 상태와 충돌하는 경우다.
+- DB 제약 조건은 마지막 안전장치로 두고, 예상할 수 있는 실패는 애플리케이션에서 먼저 확인해 의도를 가진 예외로 바꿔 주는 편이 낫다.
