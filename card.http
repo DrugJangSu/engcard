@@ -36,3 +36,16 @@ GET http://localhost:8080/api/cards?page=0&size=2
 
 ### 카드 목록 (카테고리 필터)
 GET http://localhost:8080/api/cards?categoryId=2
+
+### 없는 카드 조회
+GET http://localhost:8080/api/cards/999
+
+### 없는 카테고리로 카드 생성
+POST http://localhost:8080/api/cards
+Content-Type: application/json
+
+{
+  "categoryId": 999,
+  "expression": "test",
+  "meaning": "테스트"
+}

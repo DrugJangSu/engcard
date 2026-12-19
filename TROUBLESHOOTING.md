@@ -185,3 +185,58 @@ limit ?, ?
 - 응답이 정상이어도 실행된 SQL을 봐야 알 수 있는 문제가 있다. 목록 조회를 만들면 요청 한 번에 쿼리가 몇 번 나가는지 로그로 확인한다.
 - 데이터가 적을 때는 드러나지 않는다. 카테고리가 1개일 때는 추가 쿼리가 1번뿐이라 문제로 보이지 않았고, 2개로 늘려서야 확인할 수 있었다.
 - N+1의 해결 방향은 연관된 것을 한 쿼리로 함께 가져오는 것이다. `@EntityGraph`와 fetch join은 그 방법의 두 가지 형태다.
+
+
+## 3. 없는 대상을 요청하면 500 응답이 나가는 문제
+
+### 문제 / 상황
+
+존재하지 않는 카드를 조회하거나, 없는 카테고리로 카드를 만들면 `500 Internal Server Error`가 응답됐다. 응답 본문에 이유가 없어서 요청한 쪽은 무엇이 잘못됐는지 알 수 없었다.
+
+```
+GET /api/cards/999
+
+HTTP/1.1 500
+{
+  "timestamp": "2026-12-19T02:40:31.437Z",
+  "status": 500,
+  "error": "Internal Server Error",
+  "path": "/api/cards/999"
+}
+```
+
+### 원인
+
+Service에서 대상을 찾지 못하면 `IllegalArgumentException`을 던졌는데, 이 예외를 받아서 응답으로 바꾸는 곳이 없었다. 처리되지 않은 예외는 스프링이 기본값인 500으로 응답한다. 이유("카드를 찾을 수 없습니다. id=999")는 서버 로그에만 남았다.
+
+500은 "서버 고장"이라는 뜻인데, 실제로는 서버가 정상이고 요청한 번호가 없는 상황이므로 상태 코드도 틀렸다.
+
+### 검토한 방법
+
+| 방법 | 판단 |
+|---|---|
+| `IllegalArgumentException`을 통째로 404로 처리 | 범용 예외라 자바·라이브러리도 다른 상황에 사용한다. 관계없는 오류까지 404가 된다. |
+| 컨트롤러 메서드마다 try-catch | 같은 코드가 메서드 수만큼 반복되고, 빠뜨리면 다시 500이 된다. |
+| 전용 예외 + 전역 예외 처리 | "대상이 없다"만 골라서 한 곳에서 처리할 수 있다. **채택** |
+
+### 해결
+
+1. "찾는 대상이 없다"만을 뜻하는 `NotFoundException`을 만들고, Service 7곳의 `IllegalArgumentException`을 교체했다.
+2. `@RestControllerAdvice`로 전역 예외 처리 클래스를 만들어 `NotFoundException`을 404와 공통 응답 형식(`ErrorResponse`)으로 바꿨다.
+
+```java
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+    @ExceptionHandler(NotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponse handleNotFound(NotFoundException e) {
+        return new ErrorResponse(404, e.getMessage());
+    }
+}
+```
+
+### 결과
+
+| 요청 | 변경 전 | 변경 후 |
+|---|---|---|
+| `GET /api/cards/999` | 500,

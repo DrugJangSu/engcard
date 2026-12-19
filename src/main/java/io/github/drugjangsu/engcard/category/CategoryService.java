@@ -1,5 +1,6 @@
 package io.github.drugjangsu.engcard.category;
 
+import io.github.drugjangsu.engcard.common.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,7 +29,7 @@ public class CategoryService {
     @Transactional
     public Category update(Long id, String name) {
         Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("카테고리를 찾을 수 없습니다. id=" + id));
+                .orElseThrow(() -> new NotFoundException("카테고리를 찾을 수 없습니다. id=" + id));
         category.changeName(name);
         return category;
     }
@@ -36,7 +37,7 @@ public class CategoryService {
     @Transactional
     public void delete(Long id) {
         Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("카테고리를 찾을 수 없습니다. id=" + id));
+                .orElseThrow(() -> new NotFoundException("카테고리를 찾을 수 없습니다. id=" + id));
         categoryRepository.delete(category);
     }
 
