@@ -3,6 +3,7 @@ package io.github.drugjangsu.engcard.card;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,6 +24,7 @@ public class CardController {
     }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public Card create(@Valid @RequestBody CardCreateRequest request) {
         return cardService.create(request.categoryId(), request.expression(), request.meaning(), request.example(), request.memo());
     }
@@ -38,6 +40,7 @@ public class CardController {
     }
 
     @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         cardService.delete(id);
     }
