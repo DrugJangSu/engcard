@@ -33,7 +33,7 @@ public class CardController {
     }
 
     @PutMapping("/{id}")
-    public Card update(@Valid @PathVariable Long id, @RequestBody CardUpdateRequest request) {
+    public Card update(@PathVariable Long id, @Valid @RequestBody CardUpdateRequest request) {
         return cardService.update(id, request.categoryId(), request.expression(), request.meaning(), request.example(), request.memo());
     }
 

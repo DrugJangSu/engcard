@@ -59,3 +59,13 @@ Content-Type: application/json
   "expression": "",
   "meaning": "테스트"
 }
+
+### 표현이 빈 카드 수정
+PUT http://localhost:8080/api/cards/1
+Content-Type: application/json
+
+{
+  "categoryId": 1,
+  "expression": "",
+  "meaning": "테스트"
+}
