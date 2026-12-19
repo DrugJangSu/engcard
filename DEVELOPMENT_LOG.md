@@ -240,3 +240,43 @@
   - 글자 수 제한(`@Size`)이 없어 길이를 넘기면 DB 오류가 남 → M5에서 테스트와 함께 추가
   - 응답으로 엔티티를 그대로 반환 중 → M7에서 응답 DTO 분리
 - 다음 할 일: M5 테스트 코드 (서비스 단위 테스트, MockMvc 컨트롤러 테스트)
+
+
+## 2026-12-19 (M5) 테스트 코드, 완료
+- 한 것
+  - API 테스트(MockMvc) 5개: 없는 카드 조회 404, 표현이 빈 카드 생성 400, 카드 생성 201, 표현 200자 초과 400, 카드가 있는 카테고리 삭제 409
+  - 서비스 단위 테스트 1개: `CategoryService.delete`가 카드가 있으면 `ConflictException`을 던지고 삭제를 호출하지 않는지 확인 (Mockito)
+  - 테스트 클래스에 `@Transactional`을 붙여 테스트가 만든 데이터가 끝나면 롤백되게 함
+  - 요청 필드 글자 수 제한 추가: `@Size`로 표현 200자, 뜻·예문·메모 500자, 카테고리 이름 25자 (엔티티의 컬럼 길이와 일치)
+- 확인한 것
+  - `./gradlew test` → 테스트 7개 모두 통과
+  - 기대 문구를 일부러 틀리게 적으면 실패하고, "필요"와 "실제"가 함께 출력됨
+  - `@Transactional` 없이 카드 생성 테스트를 돌리면 카드 수가 5 → 6으로 늘고, 붙인 뒤에는 다시 돌려도 6 그대로
+  - `@Size`를 넣기 전에는 201자 테스트가 `Data too long for column 'expression'`으로 실패, 넣은 뒤 통과하고 `insert` 쿼리가 실행되지 않음
+  - 서비스 단위 테스트는 Spring과 DB 없이 실행됨
+- 배운 것
+  - 테스트는 서버가 오류를 냈는지가 아니라, 내가 적은 예상과 실제 결과가 같은지를 봄. 404가 올바른 동작이면 404를 기대하는 테스트가 통과함
+  - `BUILD SUCCESSFUL`은 실행한 테스트가 모두 통과, `BUILD FAILED`는 하나 이상 실패. `N tests completed, M failed`로 개수를 확인
+  - MockMvc는 요청 전달 부분만 가짜. Controller·Service·Repository·DB는 실제로 실행됨. 그래서 8080에 앱을 켜 두지 않아도 테스트가 돌아감
+  - `mockMvc.perform(get/post/delete(...))`로 요청, `.andExpect(status().isXxx())`로 상태 코드, `.andExpect(jsonPath("$.message").value(...))`로 응답 내용을 확인
+  - 본문이 있는 요청은 `.contentType(MediaType.APPLICATION_JSON)`과 `.content("""...""")`를 붙임
+  - 테스트는 준비 → 실행 → 확인 세 부분으로 나뉨
+  - 통과했다고 원하는 것을 확인했다는 보장은 없음. 주소를 `/api`로 잘못 적어도 "그런 주소 없음" 404로 통과함. 상태 코드와 함께 문구까지 확인해야 걸러짐
+  - 내 DB에 우연히 있는 데이터(`categoryId: 1`)에 기대면 데이터가 바뀔 때 테스트가 깨짐. 필요한 데이터는 테스트 안에서 직접 만들고, `getId()`로 번호를 꺼내 씀
+  - 테스트를 먼저 쓰고 실패를 본 뒤 기능을 넣으면, 아직 없는 기능을 테스트가 짚어 줌
+  - 서비스 단위 테스트: `@Mock`은 가짜, `@InjectMocks`는 가짜를 넣어 만든 진짜 Service, `when(...).thenReturn(...)`은 가짜의 대답 지정, `assertThrows`는 예외가 터지는지, `verify(..., never())`는 호출되지 않았는지 확인
+  - API 테스트는 전체가 이어지는지를 보고(느림, 실제와 가까움), 단위 테스트는 판단 로직만 봄(빠름, DB 불필요)
+  - `@Size`는 값이 null이면 검사하지 않음. 선택 항목에는 `@Size`만 붙임
+  - 한 필드에 표시를 여러 개 붙일 수 있음 (`@NotBlank` + `@Size`)
+  - Gradle 결과의 `executed` / `up-to-date`로 코드가 실제로 다시 컴파일됐는지 알 수 있음
+- 막혔던 것 / 해결
+  - 주소를 `get("/api")`로 적음 → `/api/cards/999`로 수정. 통과는 했지만 엉뚱한 404를 확인하고 있었음
+  - `CategoryApiTest`에 빨간 줄이 여러 개 → 붙여넣으면서 맨 위 `package` 줄이 지워졌음. 추가 후 해결. 새 파일에는 첫 줄을 남기고 그 아래에 붙여넣기
+  - `@Transactional`을 붙이기 전에 만든 테스트 카드가 DB에 남음 → 직접 삭제
+  - `@Size`를 `expression`에만 붙이고 커밋 → 나머지 필드 추가 후 별도 커밋. 커밋 전에 변경한 파일 목록을 확인
+  - 단위 테스트에서 `assertThrows(NotFoundException.class, ...)` → 가짜가 "카테고리는 있고 카드도 있다"고 답하는 상황이므로 `ConflictException`으로 수정
+- 개선할 점
+  - 테스트가 개발용 DB(MySQL)를 함께 씀 → 테스트 전용 DB 분리 검토
+  - `CardApiTest`의 일부 테스트가 `categoryId: 1`에 의존 → 테스트 안에서 카테고리를 만들어 쓰도록 변경
+  - 수정(PUT) 요청과 카테고리 쪽 검증은 테스트가 없음
+- 다음 할 일: M6 회원가입·로그인 (Spring Security + JWT)
