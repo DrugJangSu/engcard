@@ -56,4 +56,21 @@ public class CardApiTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.expression").value("test expression"));
     }
+
+    @Test
+    void 표현이_200자를_넘으면_400() throws Exception {
+        String longExpression = "a".repeat(201);
+
+        mockMvc.perform(post("/api/cards")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "categoryId": 1,
+                                  "expression": "%s",
+                                  "meaning": "테스트"
+                                }
+                                """.formatted(longExpression)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("표현은 200자 이하여야 합니다."));
+    }
 }
