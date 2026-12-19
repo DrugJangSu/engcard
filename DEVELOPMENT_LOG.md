@@ -199,3 +199,44 @@
 - 12-18 추가: 목록 조회의 N+1 쿼리 확인 및 해결 (`TROUBLESHOOTING.md` 2번)
 - 다음 할 일: 목록 조회 쿼리 수 확인 → M4 입력 검증 + 예외 처리
 
+
+## 2026-12-19 (M4) 입력 검증 + 예외 처리, 완료
+- 한 것
+  - 없는 대상 요청 시 404 응답: `NotFoundException`을 만들어 Service 7곳의 `IllegalArgumentException`을 교체, `GlobalExceptionHandler`(`@RestControllerAdvice`)에서 404와 공통 형식 `ErrorResponse(status, message)`로 응답 (경위는 `TROUBLESHOOTING.md` 3번)
+  - 입력 검증: 요청 record 4개에 `@NotBlank`·`@NotNull`, Controller의 생성·수정 메서드에 `@Valid` 적용. `MethodArgumentNotValidException`을 받아 400과 지정한 문구로 응답
+  - 성공 응답 코드 정리: 생성은 201(`CREATED`), 삭제는 204(`NO_CONTENT`)
+  - 카드가 있는 카테고리 삭제 시 409 응답: `ConflictException` 추가, `CardRepository.existsByCategoryId`로 삭제 전에 확인 (경위는 `TROUBLESHOOTING.md` 4번)
+- 확인한 것
+  - `GET /api/cards/999` → 500에서 404 "카드를 찾을 수 없습니다. id=999"로 변경
+  - 없는 카테고리로 카드 생성 → 별도 코드 없이 404 "카테고리를 찾을 수 없습니다. id=999"
+  - 이름이 빈 카테고리 생성 → 검증 전에는 200으로 저장됨, 검증 후 400 "카테고리 이름은 필수입니다."이고 `insert` 쿼리가 실행되지 않음
+  - 표현이 빈 카드 생성·수정 → 400 "표현은 필수입니다."
+  - 카테고리·카드 생성 → 201, 삭제 → 204(본문 없음)
+  - 카드가 있는 카테고리 삭제 → 500에서 409로 변경, `delete` 쿼리가 실행되지 않음
+- 배운 것
+  - 상태 코드는 누구의 문제인지 알려줌. 4xx는 요청한 쪽, 5xx는 서버 쪽
+  - 400은 요청 내용이 잘못됨, 404는 대상이 없음, 409는 요청은 올바르지만 현재 상태와 충돌, 204는 성공했고 돌려줄 내용이 없음
+  - 예외도 클래스. `extends RuntimeException`을 붙인 클래스만 `throw`할 수 있음
+  - 예외에서 하는 일은 세 가지: 만든다(`class ... extends RuntimeException`), 던진다(`throw new ...("문구")`), 받는다(`@ExceptionHandler(....class)`)
+  - 던질 때는 `new 예외이름("문구")`, 받을 때는 `메서드(예외이름 e)`. 이름표 `e`는 받을 때만 붙임
+  - `@RestControllerAdvice`는 모든 컨트롤러의 예외를 한 곳에서 처리하게 함. 클래스 이름이 아니라 이 표시가 역할을 만듦
+  - 검증은 규칙(`@NotBlank`)과 검사 지시(`@Valid`)가 둘 다 있어야 동작함
+  - `@NotBlank`는 문자열 전용(null·빈 문자열·공백 거절), 숫자에는 `@NotNull`
+  - 매개변수 앞의 표시는 쉼표 전까지 바로 뒤의 매개변수 하나에만 적용됨
+  - 어떤 예외를 처리해야 하는지는 로그가 알려줌. 먼저 실패시켜 보고 → 로그에서 예외 이름을 읽고 → 그 이름으로 처리 코드를 만듦. 처리한 뒤에는 로그에 그 줄이 나오지 않으므로 순서가 중요
+  - 스택 트레이스는 첫 줄(무슨 일인지)과 `at io.github.drugjangsu...`로 시작하는 줄(내 코드의 어디인지)만 보면 됨
+  - `Connection refused :8080`은 Spring 앱이 꺼져 있다는 뜻. MySQL 컨테이너(3307)와는 별개
+  - `git reset --soft origin/main`은 파일은 그대로 두고 커밋 기록만 원격 지점으로 되돌림
+- 막혔던 것 / 해결
+  - 예외 클래스만 만들고 요청했더니 계속 500 → 받는 쪽(`GlobalExceptionHandler`)을 아직 만들지 않았음. 만든 뒤 404
+  - `@ExceptionHandler(???.class)` → 그 메서드가 매개변수로 받는 예외 이름과 같은 것을 넣음
+  - 400 자리에 `HttpStatus.BAD_GATEWAY`(502)를 넣음 → `BAD_REQUEST`로 수정. 이름이 비슷해도 숫자를 확인
+  - `CardController.update`에서 `@Valid`를 `id` 앞에 붙여 수정 요청의 검증이 동작하지 않음 → `@RequestBody` 앞으로 이동. 컴파일은 되고 수정 요청을 직접 보내 봐야 드러남
+  - `handleConflict` 위에 `@ExceptionHandler`·`@ResponseStatus`를 빠뜨림 → 두 줄 추가
+  - `throw new Exception e("...")` → `throw new ConflictException("...")`로 수정
+  - 푸시 거부(`ahead 1, behind 1`) → 커밋 창의 수정(Amend)이 켜져 있어 이미 올린 커밋이 고쳐 쓰였음. `git reset --soft origin/main`으로 풀고 새 커밋으로 다시 올림
+- 개선할 점
+  - 검증 오류가 여러 개여도 첫 번째 문구만 응답함 → 필요해지면 목록으로 반환
+  - 글자 수 제한(`@Size`)이 없어 길이를 넘기면 DB 오류가 남 → M5에서 테스트와 함께 추가
+  - 응답으로 엔티티를 그대로 반환 중 → M7에서 응답 DTO 분리
+- 다음 할 일: M5 테스트 코드 (서비스 단위 테스트, MockMvc 컨트롤러 테스트)
