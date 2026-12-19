@@ -49,3 +49,13 @@ Content-Type: application/json
   "expression": "test",
   "meaning": "테스트"
 }
+
+### 표현이 빈 카드 생성
+POST http://localhost:8080/api/cards
+Content-Type: application/json
+
+{
+  "categoryId": 1,
+  "expression": "",
+  "meaning": "테스트"
+}

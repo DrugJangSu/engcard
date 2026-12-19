@@ -1,5 +1,6 @@
 package io.github.drugjangsu.engcard.card;
 
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +23,7 @@ public class CardController {
     }
 
     @PostMapping
-    public Card create(@RequestBody CardCreateRequest request) {
+    public Card create(@Valid @RequestBody CardCreateRequest request) {
         return cardService.create(request.categoryId(), request.expression(), request.meaning(), request.example(), request.memo());
     }
 
@@ -32,7 +33,7 @@ public class CardController {
     }
 
     @PutMapping("/{id}")
-    public Card update(@PathVariable Long id, @RequestBody CardUpdateRequest request) {
+    public Card update(@Valid @PathVariable Long id, @RequestBody CardUpdateRequest request) {
         return cardService.update(id, request.categoryId(), request.expression(), request.meaning(), request.example(), request.memo());
     }
 

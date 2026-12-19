@@ -1,5 +1,6 @@
 package io.github.drugjangsu.engcard.category;
 
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,12 +20,12 @@ public class CategoryController {
     }
 
     @PostMapping
-    public Category create(@RequestBody CategoryCreateRequest request) {
+    public Category create(@Valid @RequestBody CategoryCreateRequest request) {
         return categoryService.create(request.name());
     }
 
     @PutMapping("/{id}")
-    public Category update(@PathVariable Long id, @RequestBody CategoryUpdateRequest request) {
+    public Category update(@PathVariable Long id, @Valid @RequestBody CategoryUpdateRequest request) {
         return categoryService.update(id, request.name());
     }
 

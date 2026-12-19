@@ -19,3 +19,12 @@ Content-Type: application/json
 
 ### 카테고리 삭제
 DELETE http://localhost:8080/api/categories/1
+
+### 이름이 빈 카테고리 생성
+POST http://localhost:8080/api/categories
+Content-Type: application/json
+
+{
+  "name": ""
+}
+

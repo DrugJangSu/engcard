@@ -1,4 +1,7 @@
 package io.github.drugjangsu.engcard.category;
 
-public record CategoryUpdateRequest(String name) {
+import jakarta.validation.constraints.NotBlank;
+
+public record CategoryUpdateRequest(
+        @NotBlank(message = "카테고리 이름은 필수입니다.") String name) {
 }
