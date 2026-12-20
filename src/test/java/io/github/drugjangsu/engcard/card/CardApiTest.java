@@ -1,5 +1,9 @@
 package io.github.drugjangsu.engcard.card;
 
+import io.github.drugjangsu.engcard.common.JwtProvider;
+import io.github.drugjangsu.engcard.member.Member;
+import io.github.drugjangsu.engcard.member.MemberRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,9 +25,25 @@ public class CardApiTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private MemberRepository memberRepository;
+
+    @Autowired
+    private JwtProvider jwtProvider;
+
+    private String token;
+
+    @BeforeEach
+    void setUp() {
+        Member member = memberRepository.save(new Member("card-test@example.com", "encoded", "테스터"));
+        token = jwtProvider.createToken(member.getId());
+    }
+
+
     @Test
     void 없는_카드를_조회하면_404() throws Exception {
-        mockMvc.perform(get("/api/cards/999"))
+        mockMvc.perform(get("/api/cards/999")
+                        .header("Authorization", "Bearer " + token))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("카드를 찾을 수 없습니다. id=999"));
     }
@@ -31,6 +51,7 @@ public class CardApiTest {
     @Test
     void 표현이_빈_카드를_생성하면_400() throws Exception {
         mockMvc.perform(post("/api/cards")
+                        .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -45,6 +66,7 @@ public class CardApiTest {
     @Test
     void 카드를_생성하면_201() throws Exception {
         mockMvc.perform(post("/api/cards")
+                        .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -62,6 +84,7 @@ public class CardApiTest {
         String longExpression = "a".repeat(201);
 
         mockMvc.perform(post("/api/cards")
+                        .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {

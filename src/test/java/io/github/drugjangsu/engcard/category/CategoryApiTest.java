@@ -2,6 +2,10 @@ package io.github.drugjangsu.engcard.category;
 
 import io.github.drugjangsu.engcard.card.Card;
 import io.github.drugjangsu.engcard.card.CardRepository;
+import io.github.drugjangsu.engcard.common.JwtProvider;
+import io.github.drugjangsu.engcard.member.Member;
+import io.github.drugjangsu.engcard.member.MemberRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -27,6 +31,20 @@ class CategoryApiTest {
     @Autowired
     private CardRepository cardRepository;
 
+    @Autowired
+    private MemberRepository memberRepository;
+
+    @Autowired
+    private JwtProvider jwtProvider;
+
+    private String token;
+
+    @BeforeEach
+    void setUp() {
+        Member member = memberRepository.save(new Member("category-test@example.com", "encoded", "테스터"));
+        token = jwtProvider.createToken(member.getId());
+    }
+
     @Test
     void 카드가_있는_카테고리를_삭제하면_409() throws Exception {
         // 준비
@@ -34,9 +52,10 @@ class CategoryApiTest {
         cardRepository.save(new Card(category, "test", "테스트", null, null));
 
         // 실행, 확인
-        mockMvc.perform(delete("/api/categories/" + category.getId()))
+        mockMvc.perform(delete("/api/categories/" + category.getId())
+                        .header("Authorization", "Bearer " + token))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message")
-                .value("카드가 있는 카테고리는 삭제할 수 없습니다. id=" + category.getId()));
+                        .value("카드가 있는 카테고리는 삭제할 수 없습니다. id=" + category.getId()));
     }
 }

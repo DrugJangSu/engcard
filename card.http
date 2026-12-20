@@ -12,6 +12,8 @@ Content-Type: application/json
 
 ### 카드 목록
 GET http://localhost:8080/api/cards
+Authorization: Bearer {{token}}
+
 
 ### 카드 한 장 조회
 GET http://localhost:8080/api/cards/1
