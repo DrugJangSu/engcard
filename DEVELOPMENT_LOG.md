@@ -280,3 +280,49 @@
   - `CardApiTest`의 일부 테스트가 `categoryId: 1`에 의존 → 테스트 안에서 카테고리를 만들어 쓰도록 변경
   - 수정(PUT) 요청과 카테고리 쪽 검증은 테스트가 없음
 - 다음 할 일: M6 회원가입·로그인 (Spring Security + JWT)
+
+## 2026-12-19 ~ 12-20 (M6) 회원가입·로그인 (Spring Security + JWT), 완료
+- 한 것
+  - `Member` 엔티티와 회원가입 API (`POST /api/auth/signup`, 201)
+  - 비밀번호를 BCrypt로 암호화해서 저장, 응답은 `MemberResponse`로 내보내 비밀번호를 숨김
+  - 이메일 중복 가입 시 409, 로그인 실패 시 401 (`UnauthorizedException`)
+  - 로그인 API (`POST /api/auth/login`): 성공하면 JWT 발급 (jjwt 0.13.0, 유효 60분)
+  - JWT 비밀 키는 `.env`의 `JWT_SECRET`에 두고 `application.yaml`에서는 `${JWT_SECRET}`으로 참조
+  - Spring Security 도입: `/api/auth/**`는 공개, `/api/members/**`는 인증 필요, 나머지는 M7까지 공개
+  - `JwtAuthenticationFilter`: `Authorization: Bearer 토큰` 헤더를 읽어 회원 번호를 등록
+  - 내 정보 조회 API (`GET /api/members/me`): 토큰에서 꺼낸 회원 번호로 조회
+  - 인증되지 않은 요청의 응답을 Spring 기본 403에서 공통 형식의 401로 변경
+  - 테스트 4개 추가 (`AuthApiTest`): 가입 201과 비밀번호 미노출, 중복 이메일 409, 토큰 없이 조회 401, 토큰으로 조회 200
+- 확인한 것
+  - `./gradlew test` → 테스트 11개 모두 통과
+  - 암호화 전에는 DB의 `password` 칸에 평문이 그대로 보였고, BCrypt 적용 후에는 `$2a$10$...`으로 저장됨
+  - 발급된 토큰의 가운데 부분을 `base64 -d`로 풀면 `{"sub":"3","iat":...,"exp":...}`가 그대로 보임
+  - Security 의존성만 추가하면 모든 요청이 401로 막힘
+  - 같은 주소 `/api/members/me`가 토큰이 없으면 문 앞에서 막히고, 토큰이 있으면 통과함. 컨트롤러를 만들기 전에는 통과한 요청이 404였고, 만든 뒤 200
+- 배운 것
+  - 엔티티를 그대로 응답으로 내보내면 비밀번호까지 나감. 응답 전용 DTO로 내보낼 필드만 고름
+  - BCrypt는 되돌릴 수 없는 변환. 로그인할 때는 풀어서 비교하지 않고 `passwordEncoder.matches(입력값, 저장값)`으로 확인
+  - 로그인 실패는 "없는 이메일"과 "틀린 비밀번호"를 같은 문구로 응답. 다르게 답하면 가입된 이메일인지 알려 주게 됨
+  - JWT는 `헤더.내용.서명` 세 부분. 내용은 누구나 읽을 수 있으니 비밀 정보를 넣지 않음. 서명은 비밀 키가 있어야 만들 수 있어 위조를 막음
+  - 요청은 검사대(Security 필터) → 컨트롤러 순서로 지나감. 검사대에서 막히면 401/403, 통과했는데 받아줄 컨트롤러가 없으면 404
+  - 필터는 직접 거절하지 않고 "누구인지"만 등록함. 거절은 `SecurityConfig`의 규칙이 함
+  - Security 규칙은 위에서부터 읽고 처음 맞는 규칙이 적용됨
+  - 401은 "누구인지 모름"(인증 실패), 403은 "누구인지는 알지만 권한 없음"(인가 실패). 401의 이름 Unauthorized는 실제로는 unauthenticated의 뜻
+  - 검사대에서 거절된 요청은 컨트롤러에 닿지 않아 `GlobalExceptionHandler`가 잡지 못함. `authenticationEntryPoint`에서 응답을 직접 씀
+  - `@AuthenticationPrincipal`로 필터가 등록한 회원 번호를 컨트롤러에서 받음. 주소에 번호를 적지 않으니 남의 번호를 넣을 수 없음
+  - `.http` 파일의 `> {% client.global.set("token", ...) %}`로 로그인 응답의 토큰을 저장하고 `{{token}}`으로 꺼내 씀. 본문과의 사이에 빈 줄이 필요
+  - `./gradlew test`는 앱(8080)은 꺼져 있어도 되지만 MySQL 컨테이너는 켜져 있어야 함
+- 막혔던 것 / 해결
+  - `Member` 생성자에서 `createdAt`을 넣지 않음 → `LocalDateTime.now()` 대입 추가
+  - jjwt import가 빨간색 → `build.gradle` 수정 후 Gradle을 다시 불러오지 않았음. 코끼리 아이콘으로 해결
+  - `application.yaml`의 `jwt:` 항목이 노란색 → 직접 만든 설정 이름이라 뜨는 경고. 오류 아님
+  - `SecurityConfig`의 공개 주소를 `"/**"`로 적음 → 전부 열려서 테스트는 통과했지만 보호가 안 됨. `"/api/auth/**"`로 수정. 열려야 할 곳뿐 아니라 막혀야 할 곳이 막히는지도 확인해야 함
+  - 푸시 거부 → 커밋 창의 수정(Amend)이 켜져 있어 이미 올린 커밋을 고쳐 썼음. `git reset --soft origin/main` 후 새 커밋으로 해결. 수정은 꺼 두기
+  - 테스트에서 `"Bearer " + member`로 적음 → 컴파일은 되지만 객체가 글자로 바뀌어 틀린 토큰이 됨. `token`으로 수정
+  - 401을 기대하는 테스트에 `isNotFound()`(404)를 적음 → `isUnauthorized()`로 수정
+- 개선할 점
+  - 로그인 실패 응답 시간이 "없는 이메일"(약 11ms)과 "틀린 비밀번호"(약 91ms)에서 다름. 문구는 같아도 시간으로 가입 여부를 추측할 수 있음
+  - 잘못되거나 만료된 토큰을 보낸 경우의 테스트가 없음
+  - 401 응답의 JSON을 `SecurityConfig` 안에 문자열로 직접 씀 → `ErrorResponse`를 쓰도록 정리 검토
+  - 토큰 만료 후 재발급(리프레시 토큰), 로그아웃은 없음
+- 다음 할 일: M7 사용자별 데이터 분리 (카드·카테고리 API에 인증 적용, "내 데이터만" 조회)
