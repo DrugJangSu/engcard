@@ -32,4 +32,14 @@ public class JwtProvider {
                 .signWith(key)
                 .compact();
     }
+
+    public Long getMemberId(String token) {
+        String subject = Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .getSubject();
+        return Long.valueOf(subject);
+    }
 }

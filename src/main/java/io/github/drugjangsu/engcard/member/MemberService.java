@@ -1,6 +1,7 @@
 package io.github.drugjangsu.engcard.member;
 
 import io.github.drugjangsu.engcard.common.ConflictException;
+import io.github.drugjangsu.engcard.common.NotFoundException;
 import io.github.drugjangsu.engcard.common.UnauthorizedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -35,5 +36,11 @@ public class MemberService {
             throw new UnauthorizedException("이메일 또는 비밀번호가 올바르지 않습니다.");
         }
         return member;
+    }
+
+    @Transactional(readOnly = true)
+    public Member getMember(Long id) {
+        return memberRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("회원을 찾을 수 없습니다. id=" + id));
     }
 }
