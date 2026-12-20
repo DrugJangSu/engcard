@@ -34,3 +34,6 @@ Content-Type: application/json
   "email": "nobody@example.com",
   "password": "password1234"
 }
+
+### 토큰 없이 내 정보 조회
+GET http://localhost:8080/api/members/me
