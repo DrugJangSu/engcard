@@ -1,5 +1,6 @@
 package io.github.drugjangsu.engcard.member;
 
+import io.github.drugjangsu.engcard.common.JwtProvider;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -11,9 +12,11 @@ import java.time.LocalDateTime;
 public class AuthController {
 
     private final MemberService memberService;
+    private final JwtProvider jwtProvider;
 
-    public AuthController(MemberService memberService) {
+    public AuthController(MemberService memberService, JwtProvider jwtProvider) {
         this.memberService = memberService;
+        this.jwtProvider = jwtProvider;
     }
 
     @PostMapping("/signup")
@@ -24,8 +27,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public MemberResponse login(@Valid @RequestBody LoginRequest request) {
+    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         Member member = memberService.login(request.email(), request.password());
-        return new MemberResponse(member.getId(), member.getEmail(), member.getNickname(), member.getCreatedAt());
+        String token = jwtProvider.createToken(member.getId());
+        return new LoginResponse(token);
     }
 }
