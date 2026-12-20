@@ -7,3 +7,30 @@ Content-Type: application/json
   "password": "password1234",
   "nickname": "테스터"
 }
+
+### 로그인 성공
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test3@example.com",
+  "password": "password1234"
+}
+
+### 로그인 실패 - 비밀번호 틀림
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test3@example.com",
+  "password": "wrongpassword"
+}
+
+### 로그인 실패 - 없는 이메일
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "nobody@example.com",
+  "password": "password1234"
+}

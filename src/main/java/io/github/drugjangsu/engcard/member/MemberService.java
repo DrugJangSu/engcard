@@ -1,6 +1,7 @@
 package io.github.drugjangsu.engcard.member;
 
 import io.github.drugjangsu.engcard.common.ConflictException;
+import io.github.drugjangsu.engcard.common.UnauthorizedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,5 +25,15 @@ public class MemberService {
         String encodedPassword = passwordEncoder.encode(password);
         Member member = new Member(email, encodedPassword, nickname);
         return memberRepository.save(member);
+    }
+
+    @Transactional(readOnly = true)
+    public Member login(String email, String password) {
+        Member member = memberRepository.findByEmail(email)
+                .orElseThrow(() -> new UnauthorizedException("이메일 또는 비밀번호가 올바르지 않습니다."));
+        if (!passwordEncoder.matches(password, member.getPassword())) {
+            throw new UnauthorizedException("이메일 또는 비밀번호가 올바르지 않습니다.");
+        }
+        return member;
     }
 }

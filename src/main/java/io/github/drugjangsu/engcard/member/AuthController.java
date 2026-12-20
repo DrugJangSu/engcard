@@ -22,4 +22,10 @@ public class AuthController {
         Member member = memberService.signup(request.email(), request.password(), request.nickname());
         return new MemberResponse(member.getId(), member.getEmail(), member.getNickname(), member.getCreatedAt());
     }
+
+    @PostMapping("/login")
+    public MemberResponse login(@Valid @RequestBody LoginRequest request) {
+        Member member = memberService.login(request.email(), request.password());
+        return new MemberResponse(member.getId(), member.getEmail(), member.getNickname(), member.getCreatedAt());
+    }
 }
