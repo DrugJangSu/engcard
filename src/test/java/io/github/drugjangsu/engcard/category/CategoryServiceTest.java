@@ -32,7 +32,7 @@ class CategoryServiceTest {
     @Test
     void 카드가_있는_카테고리는_삭제할_수_없다() {
         // 준비: 가짜들의 대답을 정한다
-        when(categoryRepository.findById(1L)).thenReturn(Optional.of(new Category("영화")));
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(new Category(null, "영화")));
         when(cardRepository.existsByCategoryId(1L)).thenReturn(true);
 
         // 실행, 확인: 예외가 터져야 한다
