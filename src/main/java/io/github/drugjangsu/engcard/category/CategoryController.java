@@ -17,8 +17,8 @@ public class CategoryController {
     }
 
     @GetMapping
-    public List<Category> findAll() {
-        return categoryService.findAll();
+    public List<Category> findAll(@AuthenticationPrincipal Long memberId) {
+        return categoryService.findAll(memberId);
     }
 
     @PostMapping

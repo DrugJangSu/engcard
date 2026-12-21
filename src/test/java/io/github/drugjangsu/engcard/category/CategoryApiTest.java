@@ -13,6 +13,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -58,5 +59,20 @@ class CategoryApiTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message")
                         .value("카드가 있는 카테고리는 삭제할 수 없습니다. id=" + category.getId()));
+    }
+
+    @Test
+    void 카테고리_목록에는_내_카테고리만_나온다() throws Exception {
+        // 준비: 내 카테고리 1개, 다른 회원의 카테고리 1개
+        Member other = memberRepository.save(new Member("other-test@example.com", "encoded", "다른회원"));
+        categoryRepository.save(new Category(member, "내 카테고리"));
+        categoryRepository.save(new Category(other, "남의 카테고리"));
+
+        // 실행, 확인: 내 토큰으로 조회하면 내 것 1개만 나온다
+        mockMvc.perform(get("/api/categories")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].name").value("내 카테고리"));
     }
 }

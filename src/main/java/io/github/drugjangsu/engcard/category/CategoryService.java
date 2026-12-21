@@ -33,8 +33,8 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
-    public List<Category> findAll() {
-        return categoryRepository.findAll();
+    public List<Category> findAll(Long memberId) {
+        return categoryRepository.findByMemberId(memberId);
     }
 
     @Transactional

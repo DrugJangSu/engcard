@@ -9,6 +9,11 @@ Content-Type: application/json
 
 ### 카테고리 목록
 GET http://localhost:8080/api/categories
+Authorization: Bearer {{token}}
+
+### 카테고리 목록 - 두 번째 회원
+GET http://localhost:8080/api/categories
+Authorization: Bearer {{token2}}
 
 ### 카테고리 수정
 PUT http://localhost:8080/api/categories/1
