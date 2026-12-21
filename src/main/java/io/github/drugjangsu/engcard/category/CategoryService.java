@@ -3,6 +3,8 @@ package io.github.drugjangsu.engcard.category;
 import io.github.drugjangsu.engcard.card.CardRepository;
 import io.github.drugjangsu.engcard.common.ConflictException;
 import io.github.drugjangsu.engcard.common.NotFoundException;
+import io.github.drugjangsu.engcard.member.Member;
+import io.github.drugjangsu.engcard.member.MemberRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,15 +15,20 @@ public class CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final CardRepository cardRepository;
+    private final MemberRepository memberRepository;
 
-    public CategoryService(CategoryRepository categoryRepository, CardRepository cardRepository) {
+    public CategoryService(CategoryRepository categoryRepository, CardRepository cardRepository,
+                           MemberRepository memberRepository) {
         this.categoryRepository = categoryRepository;
         this.cardRepository = cardRepository;
+        this.memberRepository = memberRepository;
     }
 
     @Transactional
-    public Category create(String name) {
-        Category category = new Category(name);
+    public Category create(Long memberId, String name) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new NotFoundException("회원을 찾을 수 없습니다. id=" + memberId));
+        Category category = new Category(member, name);
         return categoryRepository.save(category);
     }
 

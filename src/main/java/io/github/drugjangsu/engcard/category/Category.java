@@ -1,6 +1,5 @@
 package io.github.drugjangsu.engcard.category;
-
-
+import io.github.drugjangsu.engcard.member.Member;
 import jakarta.persistence.*;
 
 
@@ -13,10 +12,15 @@ public class Category {
     @Column(nullable = false, length = 25)
     private String name;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "member_id", nullable = false)
+    private Member member;
+
     protected Category() {
     }
 
-    public Category(String name) {
+    public Category(Member member, String name) {
+        this.member = member;
         this.name = name;
     }
 

@@ -1,9 +1,10 @@
 ### 카테고리 생성
 POST http://localhost:8080/api/categories
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "영화"
+  "name": "음식"
 }
 
 ### 카테고리 목록
