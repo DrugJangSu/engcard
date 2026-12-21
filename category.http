@@ -34,3 +34,20 @@ Content-Type: application/json
   "name": ""
 }
 
+### 남의 카테고리 수정 - 두 번째 회원
+PUT http://localhost:8080/api/categories/19
+Authorization: Bearer {{token2}}
+Content-Type: application/json
+
+{
+  "name": "남이 바꿈"
+}
+
+### 내 카테고리 수정 - 이름 되돌리기
+PUT http://localhost:8080/api/categories/19
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "음식"
+}

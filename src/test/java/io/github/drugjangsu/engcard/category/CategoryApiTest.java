@@ -12,7 +12,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
-
+import org.springframework.http.MediaType;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -74,5 +75,24 @@ class CategoryApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].name").value("내 카테고리"));
+    }
+
+    @Test
+    void 남의_카테고리를_수정하면_404() throws Exception {
+        // 준비: 다른 회원의 카테고리
+        Member other = memberRepository.save(new Member("other-test@example.com", "encoded", "다른회원"));
+        Category category = categoryRepository.save(new Category(other, "남의 카테고리"));
+
+        // 실행, 확인: 내 토큰으로 수정하면 없는 것으로 나온다
+        mockMvc.perform(put("/api/categories/" + category.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "바꾸기"
+                                }
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("카테고리를 찾을 수 없습니다. id=" + category.getId()));
     }
 }

@@ -38,16 +38,16 @@ public class CategoryService {
     }
 
     @Transactional
-    public Category update(Long id, String name) {
-        Category category = categoryRepository.findById(id)
+    public Category update(Long memberId, Long id, String name) {
+        Category category = categoryRepository.findByIdAndMemberId(id, memberId)
                 .orElseThrow(() -> new NotFoundException("카테고리를 찾을 수 없습니다. id=" + id));
         category.changeName(name);
         return category;
     }
 
     @Transactional
-    public void delete(Long id) {
-        Category category = categoryRepository.findById(id)
+    public void delete(Long memberId, Long id) {
+        Category category = categoryRepository.findByIdAndMemberId(id, memberId)
                 .orElseThrow(() -> new NotFoundException("카테고리를 찾을 수 없습니다. id=" + id));
         if (cardRepository.existsByCategoryId(id)) {
             throw new ConflictException("카드가 있는 카테고리는 삭제할 수 없습니다. id=" + id);

@@ -29,13 +29,15 @@ public class CategoryController {
     }
 
     @PutMapping("/{id}")
-    public Category update(@PathVariable Long id, @Valid @RequestBody CategoryUpdateRequest request) {
-        return categoryService.update(id, request.name());
+    public Category update(@AuthenticationPrincipal Long memberId,
+                           @PathVariable Long id,
+                           @Valid @RequestBody CategoryUpdateRequest request) {
+        return categoryService.update(memberId, id, request.name());
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
-        categoryService.delete(id);
+    public void delete(@AuthenticationPrincipal Long memberId, @PathVariable Long id) {
+        categoryService.delete(memberId, id);
     }
 }
