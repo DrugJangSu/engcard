@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,8 +26,8 @@ public class CardController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Card create(@Valid @RequestBody CardCreateRequest request) {
-        return cardService.create(request.categoryId(), request.expression(), request.meaning(), request.example(), request.memo());
+    public Card create(@AuthenticationPrincipal Long memberId, @Valid @RequestBody CardCreateRequest request) {
+        return cardService.create(memberId, request.categoryId(), request.expression(), request.meaning(), request.example(), request.memo());
     }
 
     @GetMapping("/{id}")

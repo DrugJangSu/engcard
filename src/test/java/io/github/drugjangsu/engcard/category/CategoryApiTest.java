@@ -52,7 +52,7 @@ class CategoryApiTest {
     void 카드가_있는_카테고리를_삭제하면_409() throws Exception {
         // 준비
         Category category = categoryRepository.save(new Category(member, "테스트 카테고리"));
-        cardRepository.save(new Card(category, "test", "테스트", null, null));
+        cardRepository.save(new Card(member, category, "test", "테스트", null, null));
 
         // 실행, 확인
         mockMvc.perform(delete("/api/categories/" + category.getId())

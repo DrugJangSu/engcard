@@ -1,7 +1,9 @@
 package io.github.drugjangsu.engcard.card;
 
 import io.github.drugjangsu.engcard.category.Category;
+import io.github.drugjangsu.engcard.member.Member;
 import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -10,6 +12,10 @@ public class Card {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "member_id", nullable = false)
+    private Member member;
 
     @ManyToOne
     @JoinColumn(name = "category_id", nullable = false)
@@ -33,7 +39,8 @@ public class Card {
     protected Card() {
     }
 
-    public Card(Category category, String expression, String meaning, String example, String memo) {
+    public Card(Member member, Category category, String expression, String meaning, String example, String memo) {
+        this.member = member;
         this.category = category;
         this.expression = expression;
         this.meaning = meaning;

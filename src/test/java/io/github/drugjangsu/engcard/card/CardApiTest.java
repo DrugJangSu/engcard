@@ -11,6 +11,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.transaction.annotation.Transactional;
+import io.github.drugjangsu.engcard.category.Category;
+import io.github.drugjangsu.engcard.category.CategoryRepository;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -33,9 +35,14 @@ public class CardApiTest {
 
     private String token;
 
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    private Member member;
+
     @BeforeEach
     void setUp() {
-        Member member = memberRepository.save(new Member("card-test@example.com", "encoded", "테스터"));
+        member = memberRepository.save(new Member("card-test@example.com", "encoded", "테스터"));
         token = jwtProvider.createToken(member.getId());
     }
 
@@ -63,18 +70,23 @@ public class CardApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("표현은 필수입니다."));
     }
+
     @Test
     void 카드를_생성하면_201() throws Exception {
+        // 준비: 내 카테고리를 만든다
+        Category category = categoryRepository.save(new Category(member, "테스트 카테고리"));
+
+        // 실행, 확인
         mockMvc.perform(post("/api/cards")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "categoryId": 1,
+                                  "categoryId": %d,
                                   "expression": "test expression",
                                   "meaning": "테스트 뜻"
                                 }
-                                """))
+                                """.formatted(category.getId())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.expression").value("test expression"));
     }

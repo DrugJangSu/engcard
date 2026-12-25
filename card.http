@@ -1,5 +1,6 @@
 ### 카드 생성
 POST http://localhost:8080/api/cards
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -8,6 +9,17 @@ Content-Type: application/json
   "meaning": "나는 SF 영화에 푹 빠져 있다.",
   "example": "I'm really into sci-fi movies these days.",
   "memo": "취미 질문에 쓰기 좋음"
+}
+
+### 남의 카테고리에 카드 생성 - 두 번째 회원
+POST http://localhost:8080/api/cards
+Authorization: Bearer {{token2}}
+Content-Type: application/json
+
+{
+  "categoryId": 2,
+  "expression": "test",
+  "meaning": "테스트"
 }
 
 ### 카드 목록
