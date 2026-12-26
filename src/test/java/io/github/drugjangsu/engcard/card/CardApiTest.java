@@ -138,4 +138,21 @@ public class CardApiTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
     }
+
+    @Test
+    void 카드_목록에는_내_카드만_나온다() throws Exception {
+        // 준비: 내 카드 1장, 다른 회원의 카드 1장
+        Member other = memberRepository.save(new Member("other-test@example.com", "encoded", "다른회원"));
+        Category myCategory = categoryRepository.save(new Category(member, "내 카테고리"));
+        Category otherCategory = categoryRepository.save(new Category(other, "남의 카테고리"));
+        cardRepository.save(new Card(member, myCategory, "my card", "내 카드", null, null));
+        cardRepository.save(new Card(other, otherCategory, "other card", "남의 카드", null, null));
+
+        // 실행, 확인: 내 토큰으로 조회하면 내 카드 1장만 나온다
+        mockMvc.perform(get("/api/cards")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].expression").value("my card"));
+    }
 }
