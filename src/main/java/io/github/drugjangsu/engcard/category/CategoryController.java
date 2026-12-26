@@ -17,22 +17,24 @@ public class CategoryController {
     }
 
     @GetMapping
-    public List<Category> findAll(@AuthenticationPrincipal Long memberId) {
-        return categoryService.findAll(memberId);
+    public List<CategoryResponse> findAll(@AuthenticationPrincipal Long memberId) {
+        return categoryService.findAll(memberId).stream()
+                .map(category -> CategoryResponse.from(category))
+                .toList();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Category create(@AuthenticationPrincipal Long memberId,
+    public CategoryResponse create(@AuthenticationPrincipal Long memberId,
                            @Valid @RequestBody CategoryCreateRequest request) {
-        return categoryService.create(memberId, request.name());
+        return CategoryResponse.from(categoryService.create(memberId, request.name()));
     }
 
     @PutMapping("/{id}")
-    public Category update(@AuthenticationPrincipal Long memberId,
+    public CategoryResponse update(@AuthenticationPrincipal Long memberId,
                            @PathVariable Long id,
                            @Valid @RequestBody CategoryUpdateRequest request) {
-        return categoryService.update(memberId, id, request.name());
+        return CategoryResponse.from(categoryService.update(memberId, id, request.name()));
     }
 
     @DeleteMapping("/{id}")
