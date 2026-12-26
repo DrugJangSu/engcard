@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import io.github.drugjangsu.engcard.category.Category;
 import io.github.drugjangsu.engcard.category.CategoryRepository;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -37,6 +38,9 @@ public class CardApiTest {
 
     @Autowired
     private CategoryRepository categoryRepository;
+
+    @Autowired
+    private CardRepository cardRepository;
 
     private Member member;
 
@@ -107,5 +111,31 @@ public class CardApiTest {
                                 """.formatted(longExpression)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("표현은 200자 이하여야 합니다."));
+    }
+
+    @Test
+    void 남의_카드를_조회하면_404() throws Exception {
+        // 준비: 다른 회원의 카테고리와 카드
+        Member other = memberRepository.save(new Member("other-test@example.com", "encoded", "다른회원"));
+        Category category = categoryRepository.save(new Category(other, "남의 카테고리"));
+        Card card = cardRepository.save(new Card(other, category, "test", "테스트", null, null));
+
+        // 실행, 확인: 내 토큰으로 조회하면 없는 것으로 나온다
+        mockMvc.perform(get("/api/cards/" + card.getId())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("카드를 찾을 수 없습니다. id=" + card.getId()));
+    }
+
+    @Test
+    void 내_카드를_삭제하면_204() throws Exception {
+        // 준비: 내 카테고리와 카드
+        Category category = categoryRepository.save(new Category(member, "내 카테고리"));
+        Card card = cardRepository.save(new Card(member, category, "test", "테스트", null, null));
+
+        // 실행, 확인
+        mockMvc.perform(delete("/api/cards/" + card.getId())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
     }
 }

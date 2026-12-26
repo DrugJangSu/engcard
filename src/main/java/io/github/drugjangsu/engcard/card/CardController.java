@@ -20,8 +20,8 @@ public class CardController {
     }
 
     @GetMapping
-    public Page<Card> findAll(@RequestParam(required = false) Long categoryId, Pageable pageable) {
-        return cardService.findAll(categoryId, pageable);
+    public Page<Card> findAll(@AuthenticationPrincipal Long memberId, @RequestParam(required = false) Long categoryId, Pageable pageable) {
+        return cardService.findAll(memberId, categoryId, pageable);
     }
 
     @PostMapping
@@ -31,19 +31,18 @@ public class CardController {
     }
 
     @GetMapping("/{id}")
-    public Card findById(@PathVariable Long id) {
-        return cardService.findById(id);
+    public Card findById(@AuthenticationPrincipal Long memberId, @PathVariable Long id) {
+        return cardService.findById(memberId, id);
     }
 
     @PutMapping("/{id}")
-    public Card update(@PathVariable Long id, @Valid @RequestBody CardUpdateRequest request) {
-        return cardService.update(id, request.categoryId(), request.expression(), request.meaning(), request.example(), request.memo());
+    public Card update(@AuthenticationPrincipal Long memberId, @PathVariable Long id, @Valid @RequestBody CardUpdateRequest request) {
+        return cardService.update(memberId, id, request.categoryId(), request.expression(), request.meaning(), request.example(), request.memo());
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
-        cardService.delete(id);
+    public void delete(@AuthenticationPrincipal Long memberId, @PathVariable Long id) {
+        cardService.delete(memberId, id);
     }
-
 }

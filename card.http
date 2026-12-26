@@ -26,12 +26,33 @@ Content-Type: application/json
 GET http://localhost:8080/api/cards
 Authorization: Bearer {{token}}
 
+### 카드 목록 - 두 번째 회원
+GET http://localhost:8080/api/cards
+Authorization: Bearer {{token2}}
+
+### 카드 목록 (페이징)
+GET http://localhost:8080/api/cards?page=0&size=2
+Authorization: Bearer {{token}}
+
+### 카드 목록 (카테고리 필터)
+GET http://localhost:8080/api/cards?categoryId=2
+Authorization: Bearer {{token}}
 
 ### 카드 한 장 조회
 GET http://localhost:8080/api/cards/1
+Authorization: Bearer {{token}}
+
+### 남의 카드 조회 - 두 번째 회원
+GET http://localhost:8080/api/cards/1
+Authorization: Bearer {{token2}}
+
+### 없는 카드 조회
+GET http://localhost:8080/api/cards/999
+Authorization: Bearer {{token}}
 
 ### 카드 수정
 PUT http://localhost:8080/api/cards/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -43,19 +64,12 @@ Content-Type: application/json
 }
 
 ### 카드 삭제
-DELETE http://localhost:8080/api/cards/1
-
-### 카드 목록 (페이징)
-GET http://localhost:8080/api/cards?page=0&size=2
-
-### 카드 목록 (카테고리 필터)
-GET http://localhost:8080/api/cards?categoryId=2
-
-### 없는 카드 조회
-GET http://localhost:8080/api/cards/999
+DELETE http://localhost:8080/api/cards/45
+Authorization: Bearer {{token}}
 
 ### 없는 카테고리로 카드 생성
 POST http://localhost:8080/api/cards
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -66,6 +80,7 @@ Content-Type: application/json
 
 ### 표현이 빈 카드 생성
 POST http://localhost:8080/api/cards
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -76,6 +91,7 @@ Content-Type: application/json
 
 ### 표현이 빈 카드 수정
 PUT http://localhost:8080/api/cards/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -83,4 +99,3 @@ Content-Type: application/json
   "expression": "",
   "meaning": "테스트"
 }
-
