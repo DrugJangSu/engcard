@@ -44,10 +44,13 @@ public class CardApiTest {
 
     private Member member;
 
+    private Category ownCategory;
+
     @BeforeEach
     void setUp() {
         member = memberRepository.save(new Member("card-test@example.com", "encoded", "테스터"));
         token = jwtProvider.createToken(member.getId());
+        ownCategory = categoryRepository.save(new Category(member, "테스트 카테고리"));
     }
 
 
@@ -66,11 +69,11 @@ public class CardApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "categoryId": 1,
+                                  "categoryId": %d,
                                   "expression": "",
                                   "meaning": "테스트"
                                 }
-                                """))
+                                """.formatted(ownCategory.getId())))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("표현은 필수입니다."));
     }
@@ -104,11 +107,11 @@ public class CardApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "categoryId": 1,
+                                  "categoryId": %d,
                                   "expression": "%s",
                                   "meaning": "테스트"
                                 }
-                                """.formatted(longExpression)))
+                                """.formatted(ownCategory.getId(), longExpression)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("표현은 200자 이하여야 합니다."));
     }
