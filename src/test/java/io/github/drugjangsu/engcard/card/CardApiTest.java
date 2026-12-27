@@ -14,11 +14,14 @@ import org.springframework.transaction.annotation.Transactional;
 import io.github.drugjangsu.engcard.category.Category;
 import io.github.drugjangsu.engcard.category.CategoryRepository;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -157,5 +160,46 @@ public class CardApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].expression").value("my card"));
+    }
+
+    @Test
+    void 남의_카드를_삭제하면_404() throws Exception {
+        // 준비: 다른 회원의 카테고리와 카드
+        Member other = memberRepository.save(new Member("other-test@example.com", "encoded", "다른회원"));
+        Category category = categoryRepository.save(new Category(other, "남의 카테고리"));
+        Card card = cardRepository.save(new Card(other, category, "test", "테스트", null, null));
+
+        // 실행, 확인: 내 토큰으로 삭제하면 없는 것으로 나온다
+        mockMvc.perform(delete("/api/cards/" + card.getId())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("카드를 찾을 수 없습니다. id=" + card.getId()));
+        // 확인: 카드가 지워지지 않고 남아 있다
+        assertTrue(cardRepository.existsById(card.getId()));
+    }
+
+    @Test
+    void 남의_카드를_수정하면_404() throws Exception {
+        // 준비: 다른 회원의 카테고리와 카드
+        Member other = memberRepository.save(new Member("other-test@example.com", "encoded", "다른회원"));
+        Category category = categoryRepository.save(new Category(other, "남의 카테고리"));
+        Card card = cardRepository.save(new Card(other, category, "test", "테스트", null, null));
+
+        // 실행, 확인: 내 토큰으로 수정하면 없는 것으로 나온다
+        mockMvc.perform(put("/api/cards/" + card.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "categoryId": %d,
+                                  "expression": "changed",
+                                  "meaning": "바뀐 뜻"
+                                }
+                                """.formatted(ownCategory.getId())))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("카드를 찾을 수 없습니다. id=" + card.getId()));
+
+        // 확인: 카드의 표현이 바뀌지 않았다
+        assertEquals("test", cardRepository.findById(card.getId()).orElseThrow().getExpression());
     }
 }
