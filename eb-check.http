@@ -1,0 +1,107 @@
+### 0. 로그인 (토큰 저장)
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test3@example.com",
+  "password": "password1234"
+}
+
+> {% client.global.set("token", response.body.accessToken); %}
+
+### A0. 대조군: 처리기가 있는 오류 (없는 카드)
+GET http://localhost:8080/api/cards/999
+Authorization: Bearer {{token}}
+
+### A1. 없는 주소
+GET http://localhost:8080/api/nope
+Authorization: Bearer {{token}}
+
+### A2. 경로 변수 타입 불일치
+GET http://localhost:8080/api/cards/abc
+Authorization: Bearer {{token}}
+
+### A3. 지원하지 않는 메서드
+PUT http://localhost:8080/api/cards
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### A4. 잘못된 JSON
+POST http://localhost:8080/api/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name":
+
+### A5. 공개 주소에서 잘못된 JSON (토큰 없음)
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{"email":
+
+### A6. /error 직접 호출 (토큰 없음)
+GET http://localhost:8080/error
+
+### B1. 없는 정렬 값
+GET http://localhost:8080/api/cards?sort=abc
+Authorization: Bearer {{token}}
+
+### B2. 쿼리 파라미터 타입 불일치
+GET http://localhost:8080/api/cards?categoryId=abc
+Authorization: Bearer {{token}}
+
+### B3. JSON 안의 타입 불일치
+POST http://localhost:8080/api/cards
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "categoryId": "abc",
+  "expression": "test",
+  "meaning": "테스트"
+}
+
+### B4. 페이지 값 (참고)
+GET http://localhost:8080/api/cards?page=abc&size=-1
+Authorization: Bearer {{token}}
+
+### C1. 긴 비밀번호로 로그인 (DB 변경 없음)
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test3@example.com",
+  "password": "가나다라마바사아자차카타파하가나다라마바사아자차카"
+}
+
+### C2. ★ 한글 25자 비밀번호로 가입 (75바이트)
+POST http://localhost:8080/api/auth/signup
+Content-Type: application/json
+
+{
+  "email": "eb3-over@example.com",
+  "password": "가나다라마바사아자차카타파하가나다라마바사아자차카",
+  "nickname": "EB3초과"
+}
+
+### C3. ★ 한글 24자 비밀번호로 가입 (72바이트, 경계)
+POST http://localhost:8080/api/auth/signup
+Content-Type: application/json
+
+{
+  "email": "eb3-edge@example.com",
+  "password": "가나다라마바사아자차카타파하가나다라마바사아자차",
+  "nickname": "EB3경계"
+}
+
+### C4. ★ 영문·숫자 64자 비밀번호로 가입 (64바이트)
+POST http://localhost:8080/api/auth/signup
+Content-Type: application/json
+
+{
+  "email": "eb3-ascii@example.com",
+  "password": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "nickname": "EB3영문"
+}
