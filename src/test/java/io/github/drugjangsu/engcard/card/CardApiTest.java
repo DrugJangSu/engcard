@@ -202,4 +202,55 @@ public class CardApiTest {
         // 확인: 카드의 표현이 바뀌지 않았다
         assertEquals("test", cardRepository.findById(card.getId()).orElseThrow().getExpression());
     }
+
+    @Test
+    void 남의_카테고리로_카드를_생성하면_404() throws Exception {
+        // 준비: 다른 회원의 카테고리
+        Member other = memberRepository.save(new Member("other-test@example.com", "encoded", "다른회원"));
+        Category category = categoryRepository.save(new Category(other, "남의 카테고리"));
+        long before = cardRepository.count();
+
+        // 실행, 확인: 내 토큰으로 그 카테고리에 카드를 만들면 없는 카테고리로 나온다
+        mockMvc.perform(post("/api/cards")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "categoryId": %d,
+                                  "expression": "test expression",
+                                  "meaning": "테스트 뜻"
+                                }
+                                """.formatted(category.getId())))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("카테고리를 찾을 수 없습니다. id=" + category.getId()));
+
+        // 확인: 카드가 만들어지지 않았다
+        assertEquals(before, cardRepository.count());
+    }
+
+    @Test
+    void 내_카드를_남의_카테고리로_옮기면_404() throws Exception {
+        // 준비: 내 카드, 그리고 다른 회원의 카테고리
+        Member other = memberRepository.save(new Member("other-test@example.com", "encoded", "다른회원"));
+        Category otherCategory = categoryRepository.save(new Category(other, "남의 카테고리"));
+        Card card = cardRepository.save(new Card(member, ownCategory, "my card", "내 카드", null, null));
+
+        // 실행, 확인: 내 카드를 남의 카테고리로 옮기려 하면 없는 카테고리로 나온다
+        mockMvc.perform(put("/api/cards/" + card.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "categoryId": %d,
+                                  "expression": "changed",
+                                  "meaning": "바뀐 뜻"
+                                }
+                                """.formatted(otherCategory.getId())))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("카테고리를 찾을 수 없습니다. id=" + otherCategory.getId()));
+
+        // 확인: 카드의 카테고리가 바뀌지 않았다
+        assertEquals(ownCategory.getId(),
+                cardRepository.findById(card.getId()).orElseThrow().getCategory().getId());
+    }
 }
