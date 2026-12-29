@@ -138,4 +138,22 @@ class CategoryApiTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("새 카테고리"));
     }
+
+    @Test
+    void 내_카테고리를_수정하면_200() throws Exception {
+        // 준비: 내 카테고리
+        Category category = categoryRepository.save(new Category(member, "내 카테고리"));
+
+        // 실행, 확인
+        mockMvc.perform(put("/api/categories/" + category.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "바꾸기"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("바꾸기"));
+    }
 }
