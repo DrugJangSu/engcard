@@ -1,11 +1,13 @@
 package io.github.drugjangsu.engcard.member;
 
+import com.jayway.jsonpath.JsonPath;
 import io.github.drugjangsu.engcard.common.JwtProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +29,9 @@ class AuthApiTest {
 
     @Autowired
     private JwtProvider jwtProvider;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Test
     void 회원가입하면_201이고_응답에_비밀번호가_없다() throws Exception {
@@ -62,6 +67,7 @@ class AuthApiTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("이미 가입된 이메일입니다."));
     }
+
     @Test
     void 토큰_없이_내_정보를_조회하면_401() throws Exception {
         mockMvc.perform(get("/api/members/me"))
@@ -80,6 +86,98 @@ class AuthApiTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("me-test@example.com"))
+                .andExpect(jsonPath("$.password").doesNotExist());
+    }
+
+    @Test
+    void 올바른_비밀번호로_로그인하면_200이고_토큰이_나온다() throws Exception {
+        // 준비: 비밀번호를 암호화한 회원
+        memberRepository.save(new Member("login-test@example.com", passwordEncoder.encode("password1234"), "기존회원"));
+
+        // 실행, 확인
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "login-test@example.com",
+                                  "password": "password1234"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty());
+    }
+
+    @Test
+    void 비밀번호가_틀리면_401() throws Exception {
+        // 준비: 비밀번호를 암호화한 회원
+        memberRepository.save(new Member("login-test@example.com", passwordEncoder.encode("password1234"), "기존회원"));
+
+        // 실행, 확인
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "login-test@example.com",
+                                  "password": "wrong-password"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("이메일 또는 비밀번호가 올바르지 않습니다."));
+    }
+
+    @Test
+    void 없는_이메일로_로그인하면_401() throws Exception {
+        // 실행, 확인
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "nobody@example.com",
+                                  "password": "password1234"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("이메일 또는 비밀번호가 올바르지 않습니다."));
+    }
+
+    @Test
+    void 이메일이_빈_로그인_요청은_400() throws Exception {
+        // 실행, 확인
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "",
+                                  "password": "password1234"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("이메일은 필수입니다."));
+    }
+
+    @Test
+    void 로그인으로_받은_토큰으로_내_정보를_조회하면_200() throws Exception {
+        // 준비: 비밀번호를 암호화한 회원
+        memberRepository.save(new Member("login-test@example.com", passwordEncoder.encode("password1234"), "기존회원"));
+
+        // 실행 1: 로그인해서 응답 본문을 받는다
+        String responseBody = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "login-test@example.com",
+                                  "password": "password1234"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String token = JsonPath.read(responseBody, "$.accessToken");
+
+        // 실행 2, 확인: 받은 토큰으로 내 정보를 조회한다
+        mockMvc.perform(get("/api/members/me")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("login-test@example.com"))
                 .andExpect(jsonPath("$.password").doesNotExist());
     }
 }
