@@ -4,6 +4,7 @@ import com.jayway.jsonpath.JsonPath;
 import io.github.drugjangsu.engcard.common.JwtProvider;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -32,6 +33,10 @@ class AuthApiTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Value("${jwt.secret}")
+    private String secret;
+
 
     @Test
     void 회원가입하면_201이고_응답에_비밀번호가_없다() throws Exception {
@@ -179,5 +184,54 @@ class AuthApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("login-test@example.com"))
                 .andExpect(jsonPath("$.password").doesNotExist());
+    }
+
+    @Test
+    void 형식이_깨진_토큰은_401() throws Exception {
+        mockMvc.perform(get("/api/members/me")
+                        .header("Authorization", "Bearer not-a-token"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("로그인이 필요합니다."));
+    }
+
+    @Test
+    void Bearer_접두어가_없으면_401() throws Exception {
+        // 준비: 회원을 넣고, 그 회원의 토큰을 만든다
+        Member member = memberRepository.save(new Member("me-test@example.com", "encoded", "나"));
+        String token = jwtProvider.createToken(member.getId());
+
+        // 실행, 확인: 진짜 토큰이지만 Bearer 없이 보낸다
+        mockMvc.perform(get("/api/members/me")
+                        .header("Authorization", token))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("로그인이 필요합니다."));
+    }
+
+    @Test
+    void 다른_키로_서명한_토큰은_401() throws Exception {
+        // 준비: 다른 키를 가진 JwtProvider로 토큰을 만든다
+        Member member = memberRepository.save(new Member("me-test@example.com", "encoded", "나"));
+        JwtProvider otherProvider = new JwtProvider("a".repeat(64), 60);
+        String token = otherProvider.createToken(member.getId());
+
+        // 실행, 확인
+        mockMvc.perform(get("/api/members/me")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("로그인이 필요합니다."));
+    }
+
+    @Test
+    void 만료된_토큰은_401() throws Exception {
+        // 준비: 키는 같지만 이미 만료된 토큰을 만든다
+        Member member = memberRepository.save(new Member("me-test@example.com", "encoded", "나"));
+        JwtProvider expiredProvider = new JwtProvider(secret, -1);
+        String token = expiredProvider.createToken(member.getId());
+
+        // 실행, 확인
+        mockMvc.perform(get("/api/members/me")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("로그인이 필요합니다."));
     }
 }
