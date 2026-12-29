@@ -156,4 +156,56 @@ class CategoryApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("바꾸기"));
     }
+
+    @Test
+    void 이름이_빈_카테고리를_생성하면_400() throws Exception {
+        // 실행, 확인
+        mockMvc.perform(post("/api/categories")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                "name": ""
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("카테고리 이름은 필수입니다."));
+    }
+
+    @Test
+    void 이름이_빈_카테고리로_수정하면_400() throws Exception {
+        // 준비: 내 카테고리
+        Category category = categoryRepository.save(new Category(member, "내 카테고리"));
+
+        // 실행, 확인
+        mockMvc.perform(put("/api/categories/" + category.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": ""
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("카테고리 이름은 필수입니다."));
+    }
+
+    @Test
+    void 이름이_25자를_넘으면_400() throws Exception {
+        // 준비: 내 카테고리
+        Category category = categoryRepository.save(new Category(member, "내 카테고리"));
+
+        // 실행, 확인
+        String longName = "a".repeat(26);
+        mockMvc.perform(put("/api/categories/" + category.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "%s"
+                                }
+                                """.formatted(longName)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("카테고리 이름은 25자 이하여야 합니다."));
+    }
 }
