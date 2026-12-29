@@ -13,6 +13,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.MediaType;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -94,5 +96,20 @@ class CategoryApiTest {
                                 """))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("카테고리를 찾을 수 없습니다. id=" + category.getId()));
+    }
+
+    @Test
+    void 남의_카테고리를_삭제하면_404() throws Exception {
+        // 준비: 다른 회원의 카테고리
+        Member other = memberRepository.save(new Member("other-test@example.com", "encoded", "다른회원"));
+        Category category = categoryRepository.save(new Category(other, "남의 카테고리"));
+
+        // 실행, 확인: 내 토큰으로 삭제하면 없는 것으로 나온다
+        mockMvc.perform(delete("/api/categories/" + category.getId())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("카테고리를 찾을 수 없습니다. id=" + category.getId()));
+        // 확인: 카테고리가 지워지지 않고 남아 있다
+        assertTrue(categoryRepository.existsById(category.getId()));
     }
 }
