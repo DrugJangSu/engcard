@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.MediaType;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -111,5 +112,17 @@ class CategoryApiTest {
                 .andExpect(jsonPath("$.message").value("카테고리를 찾을 수 없습니다. id=" + category.getId()));
         // 확인: 카테고리가 지워지지 않고 남아 있다
         assertTrue(categoryRepository.existsById(category.getId()));
+    }
+
+    @Test
+    void 카드가_없는_내_카테고리를_삭제하면_204() throws Exception {
+        // 준비
+        Category category = categoryRepository.save(new Category(member, "테스트 카테고리"));
+
+        // 실행, 확인
+        mockMvc.perform(delete("/api/categories/" + category.getId())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+        assertFalse(categoryRepository.existsById(category.getId()));
     }
 }
