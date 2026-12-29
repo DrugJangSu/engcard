@@ -253,4 +253,66 @@ public class CardApiTest {
         assertEquals(ownCategory.getId(),
                 cardRepository.findById(card.getId()).orElseThrow().getCategory().getId());
     }
+
+    @Test
+    void 내_카드를_수정하면_200() throws Exception {
+        // 준비: 내 카드
+        Card card = cardRepository.save(new Card(member, ownCategory, "test", "테스트", null, null));
+
+        // 실행, 확인
+        mockMvc.perform(put("/api/cards/" + card.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "categoryId": %d,
+                                  "expression": "changed",
+                                  "meaning": "바뀐 뜻"
+                                }
+                                """.formatted(ownCategory.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.expression").value("changed"));
+    }
+
+    @Test
+    void 표현이_빈_카드로_수정하면_400() throws Exception {
+        // 준비: 내 카드
+        Card card = cardRepository.save(new Card(member, ownCategory, "test", "테스트", null, null));
+
+        // 실행, 확인
+        mockMvc.perform(put("/api/cards/" + card.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "categoryId": %d,
+                                  "expression": "",
+                                  "meaning": "바뀐 뜻"
+                                }
+                                """.formatted(ownCategory.getId())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("표현은 필수입니다."));
+    }
+
+    @Test
+    void 토큰_없이_카드_목록을_조회하면_401() throws Exception {
+        mockMvc.perform(get("/api/cards"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("로그인이 필요합니다."));
+    }
+
+    @Test
+    void 카테고리로_필터하면_그_카테고리의_카드만_나온다() throws Exception {
+        // 준비: 내 카테고리 2개에 카드 1장씩
+        Category secondCategory = categoryRepository.save(new Category(member, "두 번째 카테고리"));
+        cardRepository.save(new Card(member, ownCategory, "first card", "첫 번째", null, null));
+        cardRepository.save(new Card(member, secondCategory, "second card", "두 번째", null, null));
+
+        // 실행, 확인: 첫 번째 카테고리로 조회한다
+        mockMvc.perform(get("/api/cards?categoryId=" + ownCategory.getId())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].expression").value("first card"));
+    }
 }
