@@ -208,4 +208,19 @@ class CategoryApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("카테고리 이름은 25자 이하여야 합니다."));
     }
+
+    @Test
+    void 깨진_JSON을_보내면_400() throws Exception {
+        // 실행, 확인
+        mockMvc.perform(post("/api/categories")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                "name":
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("요청 본문을 읽을 수 없습니다."));
+    }
 }

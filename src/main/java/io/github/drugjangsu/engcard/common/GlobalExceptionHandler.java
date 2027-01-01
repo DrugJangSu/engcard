@@ -2,6 +2,7 @@ package io.github.drugjangsu.engcard.common;
 
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -33,4 +34,11 @@ public class GlobalExceptionHandler {
     public ErrorResponse handleUnauthorized(UnauthorizedException e) {
         return new ErrorResponse(401, e.getMessage());
     }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleNotReadable(HttpMessageNotReadableException e) {
+        return new ErrorResponse(400, "요청 본문을 읽을 수 없습니다.");
+    }
+
 }
