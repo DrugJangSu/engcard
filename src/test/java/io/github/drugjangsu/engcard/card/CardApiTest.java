@@ -315,4 +315,12 @@ public class CardApiTest {
                 .andExpect(jsonPath("$.page.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].expression").value("first card"));
     }
+
+    @Test
+    void 카드_번호가_숫자가_아니면_400() throws Exception {
+        mockMvc.perform(get("/api/cards/abc")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("요청 값의 형식이 올바르지 않습니다."));
+    }
 }
