@@ -1,5 +1,6 @@
 package io.github.drugjangsu.engcard.common;
 
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -45,5 +46,11 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse handleTypeMismatch(MethodArgumentTypeMismatchException e) {
         return new ErrorResponse(400, "요청 값의 형식이 올바르지 않습니다.");
+    }
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleInvalidSort(PropertyReferenceException e) {
+        return new ErrorResponse(400, "정렬할 수 없는 값입니다.");
     }
 }

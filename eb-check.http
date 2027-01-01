@@ -48,6 +48,10 @@ GET http://localhost:8080/error
 GET http://localhost:8080/api/cards?sort=abc
 Authorization: Bearer {{token}}
 
+### 정상 정렬
+GET http://localhost:8080/api/cards?sort=createdAt,desc
+Authorization: Bearer {{token}}
+
 ### B2. 쿼리 파라미터 타입 불일치
 GET http://localhost:8080/api/cards?categoryId=abc
 Authorization: Bearer {{token}}
