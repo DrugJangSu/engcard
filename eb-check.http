@@ -44,6 +44,13 @@ Content-Type: application/json
 ### A6. /error 직접 호출 (토큰 없음)
 GET http://localhost:8080/error
 
+### A7. JSON이 아닌 본문
+POST http://localhost:8080/api/categories
+Authorization: Bearer {{token}}
+Content-Type: text/plain
+
+hello
+
 ### B1. 없는 정렬 값
 GET http://localhost:8080/api/cards?sort=abc
 Authorization: Bearer {{token}}
